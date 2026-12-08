@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
   <style>
     :root {
-      --bg-color: #0f172a;
+      --bg-color: #0b1120;
       --card-bg: #1e293b;
       --card-border: #334155;
       --accent: #38bdf8;
@@ -34,7 +34,7 @@
       flex-direction: column;
     }
 
-    /* 共通ヘッダー（支援者用操作バー） */
+    /* 支援者用操作ヘッダー */
     header {
       position: fixed;
       top: 0;
@@ -46,38 +46,40 @@
       align-items: center;
       justify-content: space-between;
       z-index: 1000;
-      background: linear-gradient(to bottom, rgba(15,23,42,0.9), transparent);
+      background: rgba(11, 17, 32, 0.95);
+      border-bottom: 1px solid #1e293b;
     }
     .back-btn {
-      background: rgba(51, 65, 85, 0.7);
+      background: #334155;
       color: var(--text);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 6px;
+      border-radius: 8px;
       padding: 6px 14px;
       font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       transition: background 0.2s;
     }
-    .back-btn:hover { background: rgba(71, 85, 105, 0.9); }
+    .back-btn:hover { background: #475569; }
     .header-controls {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
     }
     .toggle-label {
-      font-size: 13px;
+      font-size: 14px;
       color: #94a3b8;
       display: flex;
       align-items: center;
       gap: 6px;
       cursor: pointer;
     }
-    .toggle-label input { cursor: pointer; }
+    .toggle-label input { cursor: pointer; width: 16px; height: 16px; }
 
-    /* カメラ映像（解析用・画面右下に小型プレビュー） */
+    /* カメラ解析用プレビュー（右下小窓） */
     #camera-preview-wrap {
       position: fixed;
       bottom: 12px;
@@ -89,7 +91,10 @@
       border: 2px solid #334155;
       background: #000;
       z-index: 999;
-      opacity: 0.6;
+      opacity: 0.75;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     #webcam {
       width: 100%;
@@ -99,28 +104,44 @@
     }
     #status-indicator {
       position: absolute;
-      top: 4px;
-      left: 4px;
+      top: 6px;
+      left: 6px;
       width: 10px;
       height: 10px;
       border-radius: 50%;
       background: #ef4444;
+      z-index: 2;
     }
     #status-indicator.active { background: #22c55e; }
+    #status-indicator.loading { background: #f59e0b; }
+    #camera-off-msg {
+      position: absolute;
+      font-size: 11px;
+      color: #94a3b8;
+      text-align: center;
+      display: block;
+      pointer-events: none;
+    }
+    body.camera-on #camera-off-msg { display: none; }
 
-    /* 画面コンテナ */
+    /* 各画面の切り替えスタイル（競合・透過防止） */
     .screen {
-      display: none;
-      width: 100%;
-      height: 100%;
-      padding-top: 48px;
+      display: none !important;
+      width: 100vw;
+      height: calc(100vh - 48px);
+      margin-top: 48px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      background-color: var(--bg-color);
+      overflow: hidden;
     }
     .screen.active {
-      display: flex;
+      display: flex !important;
       flex-direction: column;
     }
 
-    /* ホーム画面 */
+    /* 1. ホーム画面 */
     #home-screen {
       align-items: center;
       justify-content: center;
@@ -128,16 +149,17 @@
       padding: 24px;
     }
     .home-title {
-      font-size: 28px;
-      font-weight: 700;
+      font-size: 30px;
+      font-weight: 800;
       color: var(--accent);
       text-align: center;
+      letter-spacing: 1px;
     }
     .home-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 16px;
-      max-width: 600px;
+      max-width: 620px;
       width: 100%;
     }
     .home-btn {
@@ -159,16 +181,20 @@
     .home-btn:hover {
       border-color: var(--accent);
       transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
     }
     .home-btn.span-2 { grid-column: span 2; }
 
-    /* 視線判定プレイ画面共通 */
+    /* 2. 視線選択プレイ画面 */
     #play-screen {
       position: relative;
+    }
+    #targets-container {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-      overflow: hidden;
     }
 
     /* 左右2分割レイアウト */
@@ -176,56 +202,97 @@
       display: flex;
       width: 100%;
       height: 100%;
+      padding: 12px;
+      gap: 12px;
     }
     .layout-split-2 .target-box {
       flex: 1;
       height: 100%;
     }
 
-    /* 3分割レイアウト (じゃんけん・Y字風) */
-    .layout-split-3 {
-      display: grid;
-      grid-template-rows: 1fr 1fr;
-      grid-template-columns: 1fr 1fr;
+    /* 案A：じゃんけん Y字3分割レイアウト */
+    .janken-container {
+      position: relative;
       width: 100%;
       height: 100%;
+      overflow: hidden;
     }
-    .layout-split-3 .target-box[data-zone="TOP"] {
-      grid-column: 1 / 3;
-      grid-row: 1;
+    .janken-sector {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #172033;
+      transition: background 0.2s;
     }
-    .layout-split-3 .target-box[data-zone="LEFT"] {
-      grid-column: 1;
-      grid-row: 2;
+    /* 上エリア（真上を中心に左右60度ずつ） */
+    .janken-sector[data-zone="TOP"] {
+      clip-path: polygon(50% 50%, 0% 0%, 100% 0%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 6vh;
     }
-    .layout-split-3 .target-box[data-zone="RIGHT"] {
-      grid-column: 2;
-      grid-row: 2;
+    /* 左下エリア */
+    .janken-sector[data-zone="LEFT"] {
+      clip-path: polygon(50% 50%, 0% 0%, 0% 100%, 50% 100%);
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-end;
+      padding-left: 10vw;
+      padding-bottom: 12vh;
+    }
+    /* 右下エリア */
+    .janken-sector[data-zone="RIGHT"] {
+      clip-path: polygon(50% 50%, 50% 100%, 100% 100%, 100% 0%);
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding-right: 10vw;
+      padding-bottom: 12vh;
     }
 
-    /* 写真モード等グリッド分割 */
-    .layout-grid-4 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
+    /* Y字の境界線描画 */
+    .janken-lines {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-    }
-    .layout-grid-6 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      width: 100%;
-      height: 100%;
-    }
-    .layout-grid-large {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      width: 100%;
-      height: 100%;
+      pointer-events: none;
+      z-index: 8;
     }
 
-    /* 視線ターゲットボックス共通 */
+    /* 中央デッドゾーン（たいき円） */
+    .neutral-center-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: #0b1120;
+      border: 3px dashed #475569;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      font-size: 15px;
+      font-weight: 700;
+      z-index: 10;
+      box-shadow: 0 0 24px rgba(0,0,0,0.7);
+      pointer-events: none;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .neutral-center-circle.active-neutral {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* 各ターゲット（共通ボックス） */
     .target-box {
       position: relative;
       display: flex;
@@ -233,33 +300,73 @@
       align-items: center;
       justify-content: center;
       border: 3px solid #1e293b;
-      margin: 8px;
       border-radius: 20px;
       background: var(--card-bg);
-      font-size: 56px;
+      font-size: 64px;
       font-weight: 800;
       color: var(--text);
       overflow: hidden;
+      transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    /* じゃんけん内のカード風コンテナ */
+    .janken-content-card {
+      background: rgba(30, 41, 59, 0.9);
+      border: 3px solid #334155;
+      border-radius: 20px;
+      padding: 16px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 48px;
+      font-weight: 800;
+      min-width: 220px;
+      pointer-events: none;
       transition: transform 0.15s, border-color 0.15s;
     }
+    .janken-sector.focused .janken-content-card {
+      border-color: var(--accent);
+      transform: scale(1.05);
+      background: #1e3a5f;
+    }
+
     .target-box.focused {
       border-color: var(--accent);
       transform: scale(0.99);
     }
-    .target-box.triggered {
+    .target-box.triggered,
+    .janken-sector.triggered .janken-content-card {
       border-color: var(--highlight) !important;
       background: #854d0e !important;
-      box-shadow: 0 0 50px rgba(250, 204, 21, 0.8);
-      animation: flash 0.6s ease-out;
+      color: #fff !important;
+      box-shadow: 0 0 50px rgba(250, 204, 21, 0.9);
+      animation: flashAnim 0.6s ease-out;
     }
-    @keyframes flash {
+    @keyframes flashAnim {
       0% { transform: scale(0.96); filter: brightness(1.8); }
-      50% { transform: scale(1.02); filter: brightness(1.5); }
+      50% { transform: scale(1.03); filter: brightness(1.5); }
       100% { transform: scale(1.0); filter: brightness(1.0); }
     }
 
-    /* ドウェルゲージ（進行度バー） */
+    /* ドウェルゲージ */
+    .dwell-bar-wrap {
+      width: 100%;
+      height: 12px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
     .dwell-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--highlight));
+      transition: width 0.05s linear;
+    }
+    /* 2分割用ゲージ（最下部バー） */
+    .dwell-bar-bottom {
       position: absolute;
       bottom: 0;
       left: 0;
@@ -268,11 +375,31 @@
       background: linear-gradient(90deg, var(--accent), var(--highlight));
       transition: width 0.05s linear;
     }
-    body.hide-gauge .dwell-bar {
+    body.hide-gauge .dwell-bar,
+    body.hide-gauge .dwell-bar-bottom,
+    body.hide-gauge .dwell-bar-wrap {
       display: none !important;
     }
 
-    /* 画像プレビュー用 */
+    /* 写真モード等グリッド */
+    .layout-grid-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+      gap: 12px;
+      padding: 12px;
+    }
+    .layout-grid-6 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+      gap: 12px;
+      padding: 12px;
+    }
     .target-box img {
       width: 90%;
       height: 80%;
@@ -280,14 +407,11 @@
       border-radius: 12px;
     }
 
-    /* 写真管理・撮影画面 */
+    /* 3. 写真撮影・登録画面 */
     #photo-setup-screen {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
+      padding: 20px;
       align-items: center;
       gap: 16px;
-      height: calc(100% - 48px);
       overflow-y: auto;
     }
     .camera-shutter-area {
@@ -296,15 +420,16 @@
       align-items: center;
       gap: 12px;
       width: 100%;
-      max-width: 480px;
+      max-width: 440px;
     }
     #photo-canvas-feed {
       width: 100%;
-      height: 260px;
+      height: 240px;
       border-radius: 12px;
       background: #000;
       object-fit: cover;
       transform: scaleX(-1);
+      border: 2px solid #334155;
     }
     .btn-row {
       display: flex;
@@ -320,7 +445,7 @@
       font-weight: 700;
       cursor: pointer;
       background: var(--accent);
-      color: #0f172a;
+      color: #0b1120;
     }
     .action-btn.secondary {
       background: #475569;
@@ -351,7 +476,7 @@
       position: absolute;
       top: 2px;
       right: 2px;
-      background: rgba(239, 68, 68, 0.85);
+      background: rgba(239, 68, 68, 0.9);
       border: none;
       border-radius: 50%;
       width: 22px;
@@ -360,25 +485,11 @@
       font-size: 12px;
       cursor: pointer;
     }
-
-    /* デッドゾーン視覚ガイド（中央・目立たない点） */
-    #neutral-dot {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.15);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 10;
-    }
   </style>
 </head>
 <body>
 
-  <!-- 支援者・設定用バー -->
+  <!-- 支援者・設定バー -->
   <header>
     <button class="back-btn" id="btn-home" onclick="goHome()">◀ ホーム</button>
     <div class="header-controls">
@@ -389,10 +500,11 @@
     </div>
   </header>
 
-  <!-- カメラ解析用ビデオ（非表示） & 小窓プレビュー -->
+  <!-- カメラ解析用ビデオ & 小窓 -->
   <div id="camera-preview-wrap">
     <video id="webcam" playsinline autoplay muted></video>
     <div id="status-indicator"></div>
+    <span id="camera-off-msg">カメラ停止中</span>
   </div>
 
   <!-- 1. ホーム画面 -->
@@ -413,7 +525,7 @@
       </button>
       <button class="home-btn" onclick="startMode('JANKEN')">
         <span>じゃんけん</span>
-        <small style="font-size:13px; color:#94a3b8;">（3分割ランダム）</small>
+        <small style="font-size:13px; color:#94a3b8;">（Y字3分割・ランダム）</small>
       </button>
       <button class="home-btn span-2" onclick="openPhotoSetup()">
         <span>📷 写真（カメラ）</span>
@@ -424,8 +536,7 @@
 
   <!-- 2. 視線選択プレイ画面 -->
   <div id="play-screen" class="screen">
-    <div id="neutral-dot"></div>
-    <div id="targets-container" style="width: 100%; height: 100%;"></div>
+    <div id="targets-container"></div>
   </div>
 
   <!-- 3. 写真撮影・登録画面 -->
@@ -437,7 +548,7 @@
         <button class="action-btn" id="btn-snap" onclick="snapPhoto()">撮影する</button>
         <button class="action-btn secondary" id="btn-play-photo" onclick="startPhotoMode()" disabled>決定（視線で選ぶ）</button>
       </div>
-      <p style="font-size:13px; color:#94a3b8;" id="photo-count-info">現在: 0枚（最低2枚必要です）</p>
+      <p style="font-size:13px; color:#94a3b8;" id="photo-count-info">現在: 0枚（最低2枚必要）</p>
     </div>
     <div class="photo-tray" id="photo-tray"></div>
   </div>
@@ -469,7 +580,7 @@
       }
     };
 
-    // --- 音声合成読み上げ (SpeechSynthesis) ---
+    // --- 音声合成発話 (SpeechSynthesis) ---
     function speakText(text) {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
@@ -480,76 +591,105 @@
       window.speechSynthesis.speak(uttr);
     }
 
-    // --- グローバルステート ---
+    // --- グローバル変数・状態 ---
     let currentMode = null;
-    let currentTargetZone = 'NEUTRAL'; // NEUTRAL, LEFT, RIGHT, TOP, TOP_LEFT, etc.
+    let currentTargetZone = 'NEUTRAL';
     let dwellStart = 0;
-    const DWELL_TIME_MS = 2000; // 2秒保持で確定
-    let isLocked = false; // 確定後のインターバルロック
-    let photosList = []; // 写真モード用Base64画像リスト
+    const DWELL_TIME_MS = 2000; // 2秒注視で確定
+    let isLocked = false;
+    let photosList = [];
 
-    // --- カメラ＆MediaPipe FaceMesh設定 ---
+    // カメラ管理
+    let camera = null;
+    let isCameraActive = false;
     const videoElement = document.getElementById('webcam');
     const photoFeed = document.getElementById('photo-canvas-feed');
     const statusIndicator = document.getElementById('status-indicator');
 
+    // MediaPipe FaceMesh 初期化
     const faceMesh = new FaceMesh({
       locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
     });
 
     faceMesh.setOptions({
       maxNumFaces: 1,
-      refineLandmarks: true, // 瞳孔・虹彩の取得に必須
+      refineLandmarks: true,
       minDetectionConfidence: 0.5,
       minTrackingConfidence: 0.5
     });
 
     faceMesh.onResults(onFaceResults);
 
-    const camera = new Camera(videoElement, {
-      onFrame: async () => {
-        await faceMesh.send({ image: videoElement });
-      },
-      width: 640,
-      height: 480
-    });
-    camera.start().then(() => {
-      statusIndicator.classList.add('active');
-    }).catch(err => {
-      console.error("Camera access failed:", err);
-      alert("カメラの起動に失敗しました。カメラ権限を確認してください。");
-    });
+    // --- カメラ制御（起動・完全停止） ---
+    async function startCamera() {
+      if (isCameraActive) return true;
+      statusIndicator.className = 'loading';
+      try {
+        if (!camera) {
+          camera = new Camera(videoElement, {
+            onFrame: async () => {
+              if (isCameraActive) {
+                await faceMesh.send({ image: videoElement });
+              }
+            },
+            width: 640,
+            height: 480
+          });
+        }
+        await camera.start();
+        isCameraActive = true;
+        document.body.classList.add('camera-on');
+        statusIndicator.className = 'active';
+        return true;
+      } catch (err) {
+        console.error("Camera start error:", err);
+        statusIndicator.className = '';
+        alert("カメラの起動に失敗しました。カメラ権限を確認してください。");
+        return false;
+      }
+    }
 
-    // --- 視線・顔向き判定ロジック ---
+    function stopCamera() {
+      if (camera) {
+        try { camera.stop(); } catch(e) {}
+      }
+      if (videoElement && videoElement.srcObject) {
+        videoElement.srcObject.getTracks().forEach(track => track.stop());
+        videoElement.srcObject = null;
+      }
+      if (photoFeed && photoFeed.srcObject) {
+        photoFeed.srcObject = null;
+      }
+      isCameraActive = false;
+      document.body.classList.remove('camera-on');
+      statusIndicator.className = '';
+    }
+
+    // --- 視線・顔向き判定（360度角度判定＋デッドゾーン） ---
     function onFaceResults(results) {
-      if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+      if (!isCameraActive || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
         setGazeZone('NEUTRAL');
         return;
       }
 
       const landmarks = results.multiFaceLandmarks[0];
 
-      // 1. 顔全体の左右・上下の向き（鼻先 1, 顔中心 168, 輪郭 234/454）
+      // 顔向きの比率算出
       const nose = landmarks[1];
       const leftEar = landmarks[234];
       const rightEar = landmarks[454];
       const chin = landmarks[152];
       const forehead = landmarks[10];
 
-      // 水平方向比率（鏡像を考慮: 鼻がどちらに近いか）
       const faceWidth = Math.abs(rightEar.x - leftEar.x);
-      const horizontalRatio = (nose.x - leftEar.x) / faceWidth; // 0.5付近が正面
+      const horizontalRatio = (nose.x - leftEar.x) / faceWidth;
 
-      // 垂直方向比率
       const faceHeight = Math.abs(chin.y - forehead.y);
-      const verticalRatio = (nose.y - forehead.y) / faceHeight; // 0.6付近が正面
+      const verticalRatio = (nose.y - forehead.y) / faceHeight;
 
-      // 2. 虹彩（瞳孔）の左右偏り判定
-      // 右目: 内角 133, 外角 33, 虹彩中心 468
-      // 左目: 内角 362, 外角 263, 虹彩中心 473
+      // 虹彩の左右偏り
       const rightIris = landmarks[468];
       const leftIris = landmarks[473];
-
       let irisH = 0.5;
       if (rightIris && leftIris) {
         const rRatio = (rightIris.x - landmarks[33].x) / (landmarks[133].x - landmarks[33].x);
@@ -557,43 +697,47 @@
         irisH = (rRatio + lRatio) / 2;
       }
 
-      // 統合ベクトル計算（インカメラ鏡像補正: ユーザーが右を向く/見ると x は小さくなる）
-      // 水平値: ユーザーから見て 左を見たらマイナス、右を見たらプラス
-      const hDelta = -(horizontalRatio - 0.5) * 1.5 - (irisH - 0.5) * 1.0;
-      // 垂直値: 上を見たらマイナス、下を見たらプラス
-      const vDelta = (verticalRatio - 0.6) * 1.5;
+      // x: ユーザー視点で 左を見たらマイナス、右を見たらプラス
+      const x = -((horizontalRatio - 0.5) * 2.2 + (irisH - 0.5) * 1.5);
+      // y: ユーザー視点で 上を見たらマイナス、下を見たらプラス（見下ろし角を考慮し基準を0.58に設定）
+      const y = (verticalRatio - 0.58) * 2.5;
 
-      // デッドゾーン閾値
-      const H_DEADZONE = 0.08;
-      const V_DEADZONE = 0.09;
-
+      const r = Math.sqrt(x * x + y * y);
       let detected = 'NEUTRAL';
 
       if (currentMode === 'JANKEN') {
-        // Y字3分割（TOP, LEFT, RIGHT）
-        if (vDelta < -V_DEADZONE) {
-          detected = 'TOP';
-        } else if (hDelta < -H_DEADZONE) {
-          detected = 'LEFT';
-        } else if (hDelta > H_DEADZONE) {
-          detected = 'RIGHT';
-        }
-      } else if (currentMode === 'PHOTO' && photosList.length >= 4) {
-        // 4分割以上の場合（TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT）
-        const isLeft = hDelta < -H_DEADZONE;
-        const isRight = hDelta > H_DEADZONE;
-        const isTop = vDelta < -0.04;
-        const isBottom = vDelta > 0.04;
+        // じゃんけん：中央円（r < 0.13）は休憩、それ以外は方角（120度ずつ）
+        const JANKEN_DEADZONE = 0.13;
+        if (r < JANKEN_DEADZONE) {
+          detected = 'NEUTRAL';
+        } else {
+          // 0度=真上、90度=右、180度=真下、270度=左
+          let deg = Math.atan2(x, -y) * (180 / Math.PI);
+          if (deg < 0) deg += 360;
 
-        if (isTop && isLeft) detected = 'ZONE_0';
-        else if (isTop && isRight) detected = 'ZONE_1';
-        else if (isBottom && isLeft) detected = 'ZONE_2';
-        else if (isBottom && isRight) detected = 'ZONE_3';
+          if (deg >= 300 || deg < 60) {
+            detected = 'TOP';   // 上（チョキなど）
+          } else if (deg >= 60 && deg < 180) {
+            detected = 'RIGHT'; // 右下（パーなど）
+          } else {
+            detected = 'LEFT';  // 左下（グーなど）
+          }
+        }
+
+      } else if (currentMode === 'PHOTO' && photosList.length >= 4) {
+        // 写真4分割
+        const H_DEAD = 0.08;
+        if (x < -H_DEAD && y < 0) detected = 'ZONE_0';
+        else if (x > H_DEAD && y < 0) detected = 'ZONE_1';
+        else if (x < -H_DEAD && y > 0) detected = 'ZONE_2';
+        else if (x > H_DEAD && y > 0) detected = 'ZONE_3';
+
       } else {
-        // 基本2分割（LEFT, RIGHT）
-        if (hDelta < -H_DEADZONE) {
+        // 左右2分割（はい・いいえ / 〇・× / 右左 / 写真2枚）
+        const H_DEADZONE = 0.10;
+        if (x < -H_DEADZONE) {
           detected = 'LEFT';
-        } else if (hDelta > H_DEADZONE) {
+        } else if (x > H_DEADZONE) {
           detected = 'RIGHT';
         }
       }
@@ -604,6 +748,12 @@
     // --- ドウェル判定・タイマー更新 ---
     function setGazeZone(zone) {
       if (isLocked) return;
+
+      const neutralEl = document.querySelector('.neutral-center-circle');
+      if (neutralEl) {
+        if (zone === 'NEUTRAL') neutralEl.classList.add('active-neutral');
+        else neutralEl.classList.remove('active-neutral');
+      }
 
       if (zone === 'NEUTRAL') {
         currentTargetZone = 'NEUTRAL';
@@ -627,12 +777,12 @@
       }
     }
 
-    // --- 視覚UI更新（フォーカス枠＆ゲージ） ---
+    // --- 視覚UI更新（フォーカス＆ゲージ） ---
     function updateUIFocus(zone, progress) {
-      const targets = document.querySelectorAll('.target-box');
+      const targets = document.querySelectorAll('.target-box, .janken-sector');
       targets.forEach(box => {
         const boxZone = box.dataset.zone;
-        const dwellBar = box.querySelector('.dwell-bar');
+        const dwellBar = box.querySelector('.dwell-bar, .dwell-bar-bottom');
 
         if (boxZone === zone && progress > 0) {
           box.classList.add('focused');
@@ -644,22 +794,20 @@
       });
     }
 
-    // --- 決定（発火）処理 ---
+    // --- 確定アクション ---
     function triggerSelection(zone) {
-      const selectedBox = document.querySelector(`.target-box[data-zone="${zone}"]`);
+      const selectedBox = document.querySelector(`[data-zone="${zone}"]`);
       if (!selectedBox) return;
 
       isLocked = true;
       selectedBox.classList.add('triggered');
       AudioEngine.playSuccess();
 
-      // 音声発話（写真モード以外）
       const speech = selectedBox.dataset.speech;
       if (speech) {
         speakText(speech);
       }
 
-      // 1.5秒後にリセットまたは再配置（ランダム入替え）
       setTimeout(() => {
         selectedBox.classList.remove('triggered');
         dwellStart = 0;
@@ -667,16 +815,17 @@
         updateUIFocus(null, 0);
 
         if (['YESNO', 'OX', 'JANKEN'].includes(currentMode)) {
-          buildPlayUI(currentMode); // 左右や配置をランダム再配置
+          buildPlayUI(currentMode); // 毎回ランダム再配置
         }
         isLocked = false;
       }, 1600);
     }
 
-    // --- モード切替・画面構築 ---
+    // --- 画面遷移制御 ---
     function showScreen(id) {
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      document.getElementById(id).classList.add('active');
+      const target = document.getElementById(id);
+      if (target) target.classList.add('active');
     }
 
     function goHome() {
@@ -684,6 +833,7 @@
       isLocked = false;
       currentTargetZone = 'NEUTRAL';
       updateUIFocus(null, 0);
+      stopCamera(); // ホームに戻ったらカメラを完全停止
       showScreen('home-screen');
     }
 
@@ -695,20 +845,19 @@
       }
     }
 
-    function startMode(mode) {
+    async function startMode(mode) {
       AudioEngine.init();
       currentMode = mode;
       buildPlayUI(mode);
       showScreen('play-screen');
+      await startCamera(); // モード開始時にカメラ起動
     }
 
-    // --- UI生成ロジック ---
+    // --- プレイ画面UI生成 ---
     function buildPlayUI(mode) {
       const container = document.getElementById('targets-container');
       container.innerHTML = '';
       container.className = '';
-
-      let items = [];
 
       if (mode === 'YESNO') {
         container.className = 'layout-split-2';
@@ -716,9 +865,9 @@
           { text: 'はい', speech: 'はい', color: '#22c55e' },
           { text: 'いいえ', speech: 'いいえ', color: '#ef4444' }
         ];
-        items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
-        renderBox(container, items[0], 'LEFT');
-        renderBox(container, items[1], 'RIGHT');
+        const items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
+        renderStandardBox(container, items[0], 'LEFT');
+        renderStandardBox(container, items[1], 'RIGHT');
 
       } else if (mode === 'OX') {
         container.className = 'layout-split-2';
@@ -726,33 +875,25 @@
           { text: '〇', speech: 'まる', color: '#ef4444' },
           { text: '×', speech: 'ばつ', color: '#3b82f6' }
         ];
-        items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
-        renderBox(container, items[0], 'LEFT');
-        renderBox(container, items[1], 'RIGHT');
+        const items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
+        renderStandardBox(container, items[0], 'LEFT');
+        renderStandardBox(container, items[1], 'RIGHT');
 
       } else if (mode === 'LEFTRIGHT') {
         container.className = 'layout-split-2';
-        renderBox(container, { text: '左', speech: 'ひだり', color: '#38bdf8' }, 'LEFT');
-        renderBox(container, { text: '右', speech: 'みぎ', color: '#f59e0b' }, 'RIGHT');
+        renderStandardBox(container, { text: '左', speech: 'ひだり', color: '#38bdf8' }, 'LEFT');
+        renderStandardBox(container, { text: '右', speech: 'みぎ', color: '#f59e0b' }, 'RIGHT');
 
       } else if (mode === 'JANKEN') {
-        container.className = 'layout-split-3';
-        const hands = [
-          { text: '✊ グー', speech: 'グー', color: '#ef4444' },
-          { text: '✌ チョキ', speech: 'チョキ', color: '#eab308' },
-          { text: '✋ パー', speech: 'パー', color: '#3b82f6' }
-        ].sort(() => Math.random() - 0.5);
-
-        renderBox(container, hands[0], 'TOP');
-        renderBox(container, hands[1], 'LEFT');
-        renderBox(container, hands[2], 'RIGHT');
+        renderJankenUI(container);
 
       } else if (mode === 'PHOTO') {
         renderPhotoPlayUI(container);
       }
     }
 
-    function renderBox(parent, data, zone) {
+    // 通常の2分割用ボックス
+    function renderStandardBox(parent, data, zone) {
       const box = document.createElement('div');
       box.className = 'target-box';
       box.dataset.zone = zone;
@@ -768,16 +909,69 @@
       }
 
       const bar = document.createElement('div');
-      bar.className = 'dwell-bar';
+      bar.className = 'dwell-bar-bottom';
       box.appendChild(bar);
       parent.appendChild(box);
     }
 
-    // --- 写真モード用UI ---
-    function openPhotoSetup() {
+    // 案A：じゃんけん Y字3分割の描画
+    function renderJankenUI(container) {
+      const wrap = document.createElement('div');
+      wrap.className = 'janken-container';
+
+      // 手のランダム配置
+      const hands = [
+        { text: '✊ グー', speech: 'グー', color: '#ef4444' },
+        { text: '✌ チョキ', speech: 'チョキ', color: '#eab308' },
+        { text: '✋ パー', speech: 'パー', color: '#38bdf8' }
+      ].sort(() => Math.random() - 0.5);
+
+      const zones = ['TOP', 'LEFT', 'RIGHT'];
+      zones.forEach((z, i) => {
+        const sector = document.createElement('div');
+        sector.className = 'janken-sector';
+        sector.dataset.zone = z;
+        sector.dataset.speech = hands[i].speech;
+
+        const card = document.createElement('div');
+        card.className = 'janken-content-card';
+        card.style.color = hands[i].color;
+        card.innerHTML = `
+          <div>${hands[i].text}</div>
+          <div class="dwell-bar-wrap">
+            <div class="dwell-bar"></div>
+          </div>
+        `;
+        sector.appendChild(card);
+        wrap.appendChild(sector);
+      });
+
+      // Y字境界線 (SVG)
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "janken-lines");
+      svg.setAttribute("viewBox", "0 0 100 100");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.innerHTML = `
+        <line x1="50" y1="50" x2="0" y2="0" stroke="#475569" stroke-width="0.8" />
+        <line x1="50" y1="50" x2="100" y2="0" stroke="#475569" stroke-width="0.8" />
+        <line x1="50" y1="50" x2="50" y2="100" stroke="#475569" stroke-width="0.8" />
+      `;
+      wrap.appendChild(svg);
+
+      // 中央デッドゾーン（たいき円）
+      const neutralCircle = document.createElement('div');
+      neutralCircle.className = 'neutral-center-circle';
+      neutralCircle.innerHTML = `<span>たいき</span>`;
+      wrap.appendChild(neutralCircle);
+
+      container.appendChild(wrap);
+    }
+
+    // --- 写真モード ---
+    async function openPhotoSetup() {
       AudioEngine.init();
       showScreen('photo-setup-screen');
-      // プレビュー用にWebcam映像を割り当て
+      await startCamera();
       photoFeed.srcObject = videoElement.srcObject;
       updatePhotoTray();
     }
@@ -791,7 +985,6 @@
       canvas.width = videoElement.videoWidth || 640;
       canvas.height = videoElement.videoHeight || 480;
       const ctx = canvas.getContext('2d');
-      // 左右反転描画
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
@@ -837,28 +1030,40 @@
       const count = photosList.length;
       if (count === 2) {
         container.className = 'layout-split-2';
-        renderBox(container, { imgSrc: photosList[0] }, 'LEFT');
-        renderBox(container, { imgSrc: photosList[1] }, 'RIGHT');
+        renderStandardBox(container, { imgSrc: photosList[0] }, 'LEFT');
+        renderStandardBox(container, { imgSrc: photosList[1] }, 'RIGHT');
       } else if (count === 3) {
-        container.className = 'layout-split-3';
-        renderBox(container, { imgSrc: photosList[0] }, 'TOP');
-        renderBox(container, { imgSrc: photosList[1] }, 'LEFT');
-        renderBox(container, { imgSrc: photosList[2] }, 'RIGHT');
+        // 3枚写真もY字分割で配置
+        const wrap = document.createElement('div');
+        wrap.className = 'janken-container';
+        const zones = ['TOP', 'LEFT', 'RIGHT'];
+        zones.forEach((z, i) => {
+          const sector = document.createElement('div');
+          sector.className = 'janken-sector';
+          sector.dataset.zone = z;
+          const card = document.createElement('div');
+          card.className = 'janken-content-card';
+          card.innerHTML = `
+            <img src="${photosList[i]}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;">
+            <div class="dwell-bar-wrap"><div class="dwell-bar"></div></div>
+          `;
+          sector.appendChild(card);
+          wrap.appendChild(sector);
+        });
+        const neutralCircle = document.createElement('div');
+        neutralCircle.className = 'neutral-center-circle';
+        neutralCircle.innerHTML = `<span>たいき</span>`;
+        wrap.appendChild(neutralCircle);
+        container.appendChild(wrap);
       } else if (count === 4) {
         container.className = 'layout-grid-4';
-        renderBox(container, { imgSrc: photosList[0] }, 'ZONE_0');
-        renderBox(container, { imgSrc: photosList[1] }, 'ZONE_1');
-        renderBox(container, { imgSrc: photosList[2] }, 'ZONE_2');
-        renderBox(container, { imgSrc: photosList[3] }, 'ZONE_3');
-      } else if (count <= 6) {
+        for (let i = 0; i < 4; i++) {
+          renderStandardBox(container, { imgSrc: photosList[i] }, `ZONE_${i}`);
+        }
+      } else {
         container.className = 'layout-grid-6';
         photosList.forEach((src, i) => {
-          renderBox(container, { imgSrc: src }, `ZONE_${i}`);
-        });
-      } else {
-        container.className = 'layout-grid-large';
-        photosList.forEach((src, i) => {
-          renderBox(container, { imgSrc: src }, `ZONE_${i}`);
+          renderStandardBox(container, { imgSrc: src }, `ZONE_${i}`);
         });
       }
     }

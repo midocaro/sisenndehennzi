@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>視線で返事アプリ</title>
+  <!-- MediaPipe Face Mesh & Camera Utils (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --highlight: #facc15;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 共通ヘッダー（支援者用操作バー） */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 1000;
+      background: linear-gradient(to bottom, rgba(15,23,42,0.9), transparent);
+    }
+    .back-btn {
+      background: rgba(51, 65, 85, 0.7);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.2s;
+    }
+    .back-btn:hover { background: rgba(71, 85, 105, 0.9); }
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .toggle-label {
+      font-size: 13px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .toggle-label input { cursor: pointer; }
+
+    /* カメラ映像（解析用・画面右下に小型プレビュー） */
+    #camera-preview-wrap {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      width: 120px;
+      height: 90px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #334155;
+      background: #000;
+      z-index: 999;
+      opacity: 0.6;
+    }
+    #webcam {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    #status-indicator {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    #status-indicator.active { background: #22c55e; }
+
+    /* 画面コンテナ */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      padding-top: 48px;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ホーム画面 */
+    #home-screen {
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+    }
+    .home-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+    }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      max-width: 600px;
+      width: 100%;
+    }
+    .home-btn {
+      background: var(--card-bg);
+      border: 2px solid var(--card-border);
+      color: var(--text);
+      padding: 24px 16px;
+      font-size: 22px;
+      font-weight: 700;
+      border-radius: 16px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .home-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.2);
+    }
+    .home-btn.span-2 { grid-column: span 2; }
+
+    /* 視線判定プレイ画面共通 */
+    #play-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* 左右2分割レイアウト */
+    .layout-split-2 {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+    .layout-split-2 .target-box {
+      flex: 1;
+      height: 100%;
+    }
+
+    /* 3分割レイアウト (じゃんけん・Y字風) */
+    .layout-split-3 {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+    }
+    .layout-split-3 .target-box[data-zone="TOP"] {
+      grid-column: 1 / 3;
+      grid-row: 1;
+    }
+    .layout-split-3 .target-box[data-zone="LEFT"] {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    .layout-split-3 .target-box[data-zone="RIGHT"] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    /* 写真モード等グリッド分割 */
+    .layout-grid-4 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+    }
+    .layout-grid-6 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+    }
+    .layout-grid-large {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 視線ターゲットボックス共通 */
+    .target-box {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #1e293b;
+      margin: 8px;
+      border-radius: 20px;
+      background: var(--card-bg);
+      font-size: 56px;
+      font-weight: 800;
+      color: var(--text);
+      overflow: hidden;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .target-box.focused {
+      border-color: var(--accent);
+      transform: scale(0.99);
+    }
+    .target-box.triggered {
+      border-color: var(--highlight) !important;
+      background: #854d0e !important;
+      box-shadow: 0 0 50px rgba(250, 204, 21, 0.8);
+      animation: flash 0.6s ease-out;
+    }
+    @keyframes flash {
+      0% { transform: scale(0.96); filter: brightness(1.8); }
+      50% { transform: scale(1.02); filter: brightness(1.5); }
+      100% { transform: scale(1.0); filter: brightness(1.0); }
+    }
+
+    /* ドウェルゲージ（進行度バー） */
+    .dwell-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 16px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--highlight));
+      transition: width 0.05s linear;
+    }
+    body.hide-gauge .dwell-bar {
+      display: none !important;
+    }
+
+    /* 画像プレビュー用 */
+    .target-box img {
+      width: 90%;
+      height: 80%;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    /* 写真管理・撮影画面 */
+    #photo-setup-screen {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      height: calc(100% - 48px);
+      overflow-y: auto;
+    }
+    .camera-shutter-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 480px;
+    }
+    #photo-canvas-feed {
+      width: 100%;
+      height: 260px;
+      border-radius: 12px;
+      background: #000;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+    .action-btn {
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #0f172a;
+    }
+    .action-btn.secondary {
+      background: #475569;
+      color: #fff;
+    }
+    .photo-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      max-width: 600px;
+      width: 100%;
+    }
+    .photo-thumb-card {
+      position: relative;
+      width: 100px;
+      height: 80px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #475569;
+    }
+    .photo-thumb-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .delete-thumb {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: rgba(239, 68, 68, 0.85);
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* デッドゾーン視覚ガイド（中央・目立たない点） */
+    #neutral-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 支援者・設定用バー -->
+  <header>
+    <button class="back-btn" id="btn-home" onclick="goHome()">◀ ホーム</button>
+    <div class="header-controls">
+      <label class="toggle-label">
+        <input type="checkbox" id="toggle-gauge" checked onchange="toggleGauge(this.checked)">
+        ゲージ表示
+      </label>
+    </div>
+  </header>
+
+  <!-- カメラ解析用ビデオ（非表示） & 小窓プレビュー -->
+  <div id="camera-preview-wrap">
+    <video id="webcam" playsinline autoplay muted></video>
+    <div id="status-indicator"></div>
+  </div>
+
+  <!-- 1. ホーム画面 -->
+  <div id="home-screen" class="screen active">
+    <div class="home-title">視線で返事アプリ</div>
+    <div class="home-grid">
+      <button class="home-btn" onclick="startMode('YESNO')">
+        <span>はい・いいえ</span>
+        <small style="font-size:13px; color:#94a3b8;">（左右ランダム）</small>
+      </button>
+      <button class="home-btn" onclick="startMode('OX')">
+        <span>〇・×</span>
+        <small style="font-size:13px; color:#94a3b8;">（左右ランダム）</small>
+      </button>
+      <button class="home-btn" onclick="startMode('LEFTRIGHT')">
+        <span>右・左</span>
+        <small style="font-size:13px; color:#94a3b8;">（左右固定）</small>
+      </button>
+      <button class="home-btn" onclick="startMode('JANKEN')">
+        <span>じゃんけん</span>
+        <small style="font-size:13px; color:#94a3b8;">（3分割ランダム）</small>
+      </button>
+      <button class="home-btn span-2" onclick="openPhotoSetup()">
+        <span>📷 写真（カメラ）</span>
+        <small style="font-size:13px; color:#94a3b8;">（2枚〜10枚 撮影・選択）</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. 視線選択プレイ画面 -->
+  <div id="play-screen" class="screen">
+    <div id="neutral-dot"></div>
+    <div id="targets-container" style="width: 100%; height: 100%;"></div>
+  </div>
+
+  <!-- 3. 写真撮影・登録画面 -->
+  <div id="photo-setup-screen" class="screen">
+    <h3 style="color:var(--accent);">写真を撮影（2〜10枚）</h3>
+    <div class="camera-shutter-area">
+      <video id="photo-canvas-feed" playsinline autoplay muted></video>
+      <div class="btn-row">
+        <button class="action-btn" id="btn-snap" onclick="snapPhoto()">撮影する</button>
+        <button class="action-btn secondary" id="btn-play-photo" onclick="startPhotoMode()" disabled>決定（視線で選ぶ）</button>
+      </div>
+      <p style="font-size:13px; color:#94a3b8;" id="photo-count-info">現在: 0枚（最低2枚必要です）</p>
+    </div>
+    <div class="photo-tray" id="photo-tray"></div>
+  </div>
+
+  <script>
+    // --- 音響エンジン (Web Audio API) ---
+    const AudioEngine = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+      },
+      playSuccess() {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now); // C5
+        osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.15); // C6
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+        osc.start(now);
+        osc.stop(now + 0.45);
+      }
+    };
+
+    // --- 音声合成読み上げ (SpeechSynthesis) ---
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const uttr = new SpeechSynthesisUtterance(text);
+      uttr.lang = 'ja-JP';
+      uttr.rate = 1.0;
+      uttr.pitch = 1.1;
+      window.speechSynthesis.speak(uttr);
+    }
+
+    // --- グローバルステート ---
+    let currentMode = null;
+    let currentTargetZone = 'NEUTRAL'; // NEUTRAL, LEFT, RIGHT, TOP, TOP_LEFT, etc.
+    let dwellStart = 0;
+    const DWELL_TIME_MS = 2000; // 2秒保持で確定
+    let isLocked = false; // 確定後のインターバルロック
+    let photosList = []; // 写真モード用Base64画像リスト
+
+    // --- カメラ＆MediaPipe FaceMesh設定 ---
+    const videoElement = document.getElementById('webcam');
+    const photoFeed = document.getElementById('photo-canvas-feed');
+    const statusIndicator = document.getElementById('status-indicator');
+
+    const faceMesh = new FaceMesh({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+    });
+
+    faceMesh.setOptions({
+      maxNumFaces: 1,
+      refineLandmarks: true, // 瞳孔・虹彩の取得に必須
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5
+    });
+
+    faceMesh.onResults(onFaceResults);
+
+    const camera = new Camera(videoElement, {
+      onFrame: async () => {
+        await faceMesh.send({ image: videoElement });
+      },
+      width: 640,
+      height: 480
+    });
+    camera.start().then(() => {
+      statusIndicator.classList.add('active');
+    }).catch(err => {
+      console.error("Camera access failed:", err);
+      alert("カメラの起動に失敗しました。カメラ権限を確認してください。");
+    });
+
+    // --- 視線・顔向き判定ロジック ---
+    function onFaceResults(results) {
+      if (!results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+        setGazeZone('NEUTRAL');
+        return;
+      }
+
+      const landmarks = results.multiFaceLandmarks[0];
+
+      // 1. 顔全体の左右・上下の向き（鼻先 1, 顔中心 168, 輪郭 234/454）
+      const nose = landmarks[1];
+      const leftEar = landmarks[234];
+      const rightEar = landmarks[454];
+      const chin = landmarks[152];
+      const forehead = landmarks[10];
+
+      // 水平方向比率（鏡像を考慮: 鼻がどちらに近いか）
+      const faceWidth = Math.abs(rightEar.x - leftEar.x);
+      const horizontalRatio = (nose.x - leftEar.x) / faceWidth; // 0.5付近が正面
+
+      // 垂直方向比率
+      const faceHeight = Math.abs(chin.y - forehead.y);
+      const verticalRatio = (nose.y - forehead.y) / faceHeight; // 0.6付近が正面
+
+      // 2. 虹彩（瞳孔）の左右偏り判定
+      // 右目: 内角 133, 外角 33, 虹彩中心 468
+      // 左目: 内角 362, 外角 263, 虹彩中心 473
+      const rightIris = landmarks[468];
+      const leftIris = landmarks[473];
+
+      let irisH = 0.5;
+      if (rightIris && leftIris) {
+        const rRatio = (rightIris.x - landmarks[33].x) / (landmarks[133].x - landmarks[33].x);
+        const lRatio = (leftIris.x - landmarks[362].x) / (landmarks[263].x - landmarks[362].x);
+        irisH = (rRatio + lRatio) / 2;
+      }
+
+      // 統合ベクトル計算（インカメラ鏡像補正: ユーザーが右を向く/見ると x は小さくなる）
+      // 水平値: ユーザーから見て 左を見たらマイナス、右を見たらプラス
+      const hDelta = -(horizontalRatio - 0.5) * 1.5 - (irisH - 0.5) * 1.0;
+      // 垂直値: 上を見たらマイナス、下を見たらプラス
+      const vDelta = (verticalRatio - 0.6) * 1.5;
+
+      // デッドゾーン閾値
+      const H_DEADZONE = 0.08;
+      const V_DEADZONE = 0.09;
+
+      let detected = 'NEUTRAL';
+
+      if (currentMode === 'JANKEN') {
+        // Y字3分割（TOP, LEFT, RIGHT）
+        if (vDelta < -V_DEADZONE) {
+          detected = 'TOP';
+        } else if (hDelta < -H_DEADZONE) {
+          detected = 'LEFT';
+        } else if (hDelta > H_DEADZONE) {
+          detected = 'RIGHT';
+        }
+      } else if (currentMode === 'PHOTO' && photosList.length >= 4) {
+        // 4分割以上の場合（TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT）
+        const isLeft = hDelta < -H_DEADZONE;
+        const isRight = hDelta > H_DEADZONE;
+        const isTop = vDelta < -0.04;
+        const isBottom = vDelta > 0.04;
+
+        if (isTop && isLeft) detected = 'ZONE_0';
+        else if (isTop && isRight) detected = 'ZONE_1';
+        else if (isBottom && isLeft) detected = 'ZONE_2';
+        else if (isBottom && isRight) detected = 'ZONE_3';
+      } else {
+        // 基本2分割（LEFT, RIGHT）
+        if (hDelta < -H_DEADZONE) {
+          detected = 'LEFT';
+        } else if (hDelta > H_DEADZONE) {
+          detected = 'RIGHT';
+        }
+      }
+
+      setGazeZone(detected);
+    }
+
+    // --- ドウェル判定・タイマー更新 ---
+    function setGazeZone(zone) {
+      if (isLocked) return;
+
+      if (zone === 'NEUTRAL') {
+        currentTargetZone = 'NEUTRAL';
+        dwellStart = 0;
+        updateUIFocus(null, 0);
+        return;
+      }
+
+      if (zone !== currentTargetZone) {
+        currentTargetZone = zone;
+        dwellStart = performance.now();
+      }
+
+      const elapsed = performance.now() - dwellStart;
+      const progress = Math.min(1.0, elapsed / DWELL_TIME_MS);
+
+      updateUIFocus(zone, progress);
+
+      if (progress >= 1.0) {
+        triggerSelection(zone);
+      }
+    }
+
+    // --- 視覚UI更新（フォーカス枠＆ゲージ） ---
+    function updateUIFocus(zone, progress) {
+      const targets = document.querySelectorAll('.target-box');
+      targets.forEach(box => {
+        const boxZone = box.dataset.zone;
+        const dwellBar = box.querySelector('.dwell-bar');
+
+        if (boxZone === zone && progress > 0) {
+          box.classList.add('focused');
+          if (dwellBar) dwellBar.style.width = (progress * 100) + '%';
+        } else {
+          box.classList.remove('focused');
+          if (dwellBar) dwellBar.style.width = '0%';
+        }
+      });
+    }
+
+    // --- 決定（発火）処理 ---
+    function triggerSelection(zone) {
+      const selectedBox = document.querySelector(`.target-box[data-zone="${zone}"]`);
+      if (!selectedBox) return;
+
+      isLocked = true;
+      selectedBox.classList.add('triggered');
+      AudioEngine.playSuccess();
+
+      // 音声発話（写真モード以外）
+      const speech = selectedBox.dataset.speech;
+      if (speech) {
+        speakText(speech);
+      }
+
+      // 1.5秒後にリセットまたは再配置（ランダム入替え）
+      setTimeout(() => {
+        selectedBox.classList.remove('triggered');
+        dwellStart = 0;
+        currentTargetZone = 'NEUTRAL';
+        updateUIFocus(null, 0);
+
+        if (['YESNO', 'OX', 'JANKEN'].includes(currentMode)) {
+          buildPlayUI(currentMode); // 左右や配置をランダム再配置
+        }
+        isLocked = false;
+      }, 1600);
+    }
+
+    // --- モード切替・画面構築 ---
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goHome() {
+      currentMode = null;
+      isLocked = false;
+      currentTargetZone = 'NEUTRAL';
+      updateUIFocus(null, 0);
+      showScreen('home-screen');
+    }
+
+    function toggleGauge(show) {
+      if (show) {
+        document.body.classList.remove('hide-gauge');
+      } else {
+        document.body.classList.add('hide-gauge');
+      }
+    }
+
+    function startMode(mode) {
+      AudioEngine.init();
+      currentMode = mode;
+      buildPlayUI(mode);
+      showScreen('play-screen');
+    }
+
+    // --- UI生成ロジック ---
+    function buildPlayUI(mode) {
+      const container = document.getElementById('targets-container');
+      container.innerHTML = '';
+      container.className = '';
+
+      let items = [];
+
+      if (mode === 'YESNO') {
+        container.className = 'layout-split-2';
+        const arr = [
+          { text: 'はい', speech: 'はい', color: '#22c55e' },
+          { text: 'いいえ', speech: 'いいえ', color: '#ef4444' }
+        ];
+        items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
+        renderBox(container, items[0], 'LEFT');
+        renderBox(container, items[1], 'RIGHT');
+
+      } else if (mode === 'OX') {
+        container.className = 'layout-split-2';
+        const arr = [
+          { text: '〇', speech: 'まる', color: '#ef4444' },
+          { text: '×', speech: 'ばつ', color: '#3b82f6' }
+        ];
+        items = Math.random() < 0.5 ? arr : [arr[1], arr[0]];
+        renderBox(container, items[0], 'LEFT');
+        renderBox(container, items[1], 'RIGHT');
+
+      } else if (mode === 'LEFTRIGHT') {
+        container.className = 'layout-split-2';
+        renderBox(container, { text: '左', speech: 'ひだり', color: '#38bdf8' }, 'LEFT');
+        renderBox(container, { text: '右', speech: 'みぎ', color: '#f59e0b' }, 'RIGHT');
+
+      } else if (mode === 'JANKEN') {
+        container.className = 'layout-split-3';
+        const hands = [
+          { text: '✊ グー', speech: 'グー', color: '#ef4444' },
+          { text: '✌ チョキ', speech: 'チョキ', color: '#eab308' },
+          { text: '✋ パー', speech: 'パー', color: '#3b82f6' }
+        ].sort(() => Math.random() - 0.5);
+
+        renderBox(container, hands[0], 'TOP');
+        renderBox(container, hands[1], 'LEFT');
+        renderBox(container, hands[2], 'RIGHT');
+
+      } else if (mode === 'PHOTO') {
+        renderPhotoPlayUI(container);
+      }
+    }
+
+    function renderBox(parent, data, zone) {
+      const box = document.createElement('div');
+      box.className = 'target-box';
+      box.dataset.zone = zone;
+      if (data.speech) box.dataset.speech = data.speech;
+      if (data.color) box.style.color = data.color;
+
+      if (data.imgSrc) {
+        const img = document.createElement('img');
+        img.src = data.imgSrc;
+        box.appendChild(img);
+      } else {
+        box.textContent = data.text;
+      }
+
+      const bar = document.createElement('div');
+      bar.className = 'dwell-bar';
+      box.appendChild(bar);
+      parent.appendChild(box);
+    }
+
+    // --- 写真モード用UI ---
+    function openPhotoSetup() {
+      AudioEngine.init();
+      showScreen('photo-setup-screen');
+      // プレビュー用にWebcam映像を割り当て
+      photoFeed.srcObject = videoElement.srcObject;
+      updatePhotoTray();
+    }
+
+    function snapPhoto() {
+      if (photosList.length >= 10) {
+        alert("登録できる写真は最大10枚までです。");
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = videoElement.videoWidth || 640;
+      canvas.height = videoElement.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      // 左右反転描画
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+      photosList.push(dataUrl);
+      updatePhotoTray();
+    }
+
+    function deletePhoto(index) {
+      photosList.splice(index, 1);
+      updatePhotoTray();
+    }
+
+    function updatePhotoTray() {
+      const tray = document.getElementById('photo-tray');
+      const countInfo = document.getElementById('photo-count-info');
+      const playBtn = document.getElementById('btn-play-photo');
+      tray.innerHTML = '';
+
+      photosList.forEach((src, idx) => {
+        const card = document.createElement('div');
+        card.className = 'photo-thumb-card';
+        card.innerHTML = `
+          <img src="${src}">
+          <button class="delete-thumb" onclick="deletePhoto(${idx})">×</button>
+        `;
+        tray.appendChild(card);
+      });
+
+      countInfo.textContent = `現在: ${photosList.length}枚 / 最大10枚（最低2枚必要）`;
+      playBtn.disabled = photosList.length < 2;
+    }
+
+    function startPhotoMode() {
+      if (photosList.length < 2) return;
+      currentMode = 'PHOTO';
+      buildPlayUI('PHOTO');
+      showScreen('play-screen');
+    }
+
+    function renderPhotoPlayUI(container) {
+      const count = photosList.length;
+      if (count === 2) {
+        container.className = 'layout-split-2';
+        renderBox(container, { imgSrc: photosList[0] }, 'LEFT');
+        renderBox(container, { imgSrc: photosList[1] }, 'RIGHT');
+      } else if (count === 3) {
+        container.className = 'layout-split-3';
+        renderBox(container, { imgSrc: photosList[0] }, 'TOP');
+        renderBox(container, { imgSrc: photosList[1] }, 'LEFT');
+        renderBox(container, { imgSrc: photosList[2] }, 'RIGHT');
+      } else if (count === 4) {
+        container.className = 'layout-grid-4';
+        renderBox(container, { imgSrc: photosList[0] }, 'ZONE_0');
+        renderBox(container, { imgSrc: photosList[1] }, 'ZONE_1');
+        renderBox(container, { imgSrc: photosList[2] }, 'ZONE_2');
+        renderBox(container, { imgSrc: photosList[3] }, 'ZONE_3');
+      } else if (count <= 6) {
+        container.className = 'layout-grid-6';
+        photosList.forEach((src, i) => {
+          renderBox(container, { imgSrc: src }, `ZONE_${i}`);
+        });
+      } else {
+        container.className = 'layout-grid-large';
+        photosList.forEach((src, i) => {
+          renderBox(container, { imgSrc: src }, `ZONE_${i}`);
+        });
+      }
+    }
+  </script>
+</body>
+</html>

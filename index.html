@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>視線で返事アプリ</title>
   <!-- MediaPipe Face Mesh & Camera Utils (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -27,8 +27,8 @@
       background-color: var(--bg-color);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      height: 100vh;
-      width: 100vw;
+      height: 100dvh;
+      width: 100dvw;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -124,11 +124,11 @@
     }
     body.camera-on #camera-off-msg { display: none; }
 
-    /* 各画面の切り替えスタイル（競合・透過防止） */
+    /* 各画面コンテナ */
     .screen {
       display: none !important;
-      width: 100vw;
-      height: calc(100vh - 48px);
+      width: 100dvw;
+      height: calc(100dvh - 48px);
       margin-top: 48px;
       position: absolute;
       top: 0;
@@ -141,15 +141,15 @@
       flex-direction: column;
     }
 
-    /* 1. ホーム画面 */
+    /* 1. ホーム画面（iPad横画面・PC両対応レスポンシブ） */
     #home-screen {
       align-items: center;
       justify-content: center;
-      gap: 24px;
-      padding: 24px;
+      gap: clamp(12px, 2.5dvh, 28px);
+      padding: clamp(12px, 3dvw, 24px);
     }
     .home-title {
-      font-size: 30px;
+      font-size: clamp(22px, 3.5dvw, 32px);
       font-weight: 800;
       color: var(--accent);
       text-align: center;
@@ -158,16 +158,16 @@
     .home-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      max-width: 620px;
-      width: 100%;
+      gap: clamp(10px, 1.8dvw, 18px);
+      max-width: 680px;
+      width: 92%;
     }
     .home-btn {
       background: var(--card-bg);
       border: 2px solid var(--card-border);
       color: var(--text);
-      padding: 24px 16px;
-      font-size: 22px;
+      padding: clamp(14px, 2.5dvh, 26px) 16px;
+      font-size: clamp(18px, 2.3dvw, 24px);
       font-weight: 700;
       border-radius: 16px;
       cursor: pointer;
@@ -175,7 +175,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       transition: all 0.2s;
     }
     .home-btn:hover {
@@ -197,13 +197,13 @@
       height: 100%;
     }
 
-    /* 左右2分割レイアウト */
+    /* 左右2分割レイアウト（iPad横画面最適化） */
     .layout-split-2 {
       display: flex;
       width: 100%;
       height: 100%;
-      padding: 12px;
-      gap: 12px;
+      padding: clamp(8px, 1.5dvw, 16px);
+      gap: clamp(8px, 1.5dvw, 16px);
     }
     .layout-split-2 .target-box {
       flex: 1;
@@ -226,31 +226,28 @@
       background: #172033;
       transition: background 0.2s;
     }
-    /* 上エリア（真上を中心に左右60度ずつ） */
     .janken-sector[data-zone="TOP"] {
       clip-path: polygon(50% 50%, 0% 0%, 100% 0%);
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding-top: 6vh;
+      padding-top: clamp(16px, 4dvh, 48px);
     }
-    /* 左下エリア */
     .janken-sector[data-zone="LEFT"] {
       clip-path: polygon(50% 50%, 0% 0%, 0% 100%, 50% 100%);
       display: flex;
       justify-content: flex-start;
       align-items: flex-end;
-      padding-left: 10vw;
-      padding-bottom: 12vh;
+      padding-left: clamp(16px, 6dvw, 64px);
+      padding-bottom: clamp(16px, 6dvh, 56px);
     }
-    /* 右下エリア */
     .janken-sector[data-zone="RIGHT"] {
       clip-path: polygon(50% 50%, 50% 100%, 100% 100%, 100% 0%);
       display: flex;
       justify-content: flex-end;
       align-items: flex-end;
-      padding-right: 10vw;
-      padding-bottom: 12vh;
+      padding-right: clamp(16px, 6dvw, 64px);
+      padding-bottom: clamp(16px, 6dvh, 56px);
     }
 
     /* Y字の境界線描画 */
@@ -270,8 +267,8 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      width: 110px;
-      height: 110px;
+      width: clamp(80px, 14dvh, 120px);
+      height: clamp(80px, 14dvh, 120px);
       border-radius: 50%;
       background: #0b1120;
       border: 3px dashed #475569;
@@ -280,7 +277,7 @@
       align-items: center;
       justify-content: center;
       color: #94a3b8;
-      font-size: 15px;
+      font-size: clamp(13px, 1.8dvh, 16px);
       font-weight: 700;
       z-index: 10;
       box-shadow: 0 0 24px rgba(0,0,0,0.7);
@@ -292,7 +289,7 @@
       color: var(--accent);
     }
 
-    /* 各ターゲット（共通ボックス） */
+    /* 共通ターゲットボックス */
     .target-box {
       position: relative;
       display: flex;
@@ -300,29 +297,29 @@
       align-items: center;
       justify-content: center;
       border: 3px solid #1e293b;
-      border-radius: 20px;
+      border-radius: clamp(12px, 2dvw, 24px);
       background: var(--card-bg);
-      font-size: 64px;
+      font-size: clamp(40px, 8dvw, 84px);
       font-weight: 800;
       color: var(--text);
       overflow: hidden;
       transition: transform 0.15s, border-color 0.15s, background 0.15s;
     }
 
-    /* じゃんけん内のカード風コンテナ */
+    /* じゃんけんカード */
     .janken-content-card {
-      background: rgba(30, 41, 59, 0.9);
+      background: rgba(30, 41, 59, 0.95);
       border: 3px solid #334155;
-      border-radius: 20px;
-      padding: 16px 36px;
+      border-radius: clamp(14px, 2dvw, 20px);
+      padding: clamp(10px, 2dvh, 18px) clamp(18px, 3dvw, 36px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 48px;
+      font-size: clamp(28px, 4.5dvw, 52px);
       font-weight: 800;
-      min-width: 220px;
+      min-width: clamp(140px, 22dvw, 240px);
       pointer-events: none;
       transition: transform 0.15s, border-color 0.15s;
     }
@@ -353,11 +350,11 @@
     /* ドウェルゲージ */
     .dwell-bar-wrap {
       width: 100%;
-      height: 12px;
-      background: rgba(0,0,0,0.3);
+      height: clamp(8px, 1.4dvh, 14px);
+      background: rgba(0,0,0,0.35);
       border-radius: 6px;
       overflow: hidden;
-      margin-top: 8px;
+      margin-top: 6px;
     }
     .dwell-bar {
       height: 100%;
@@ -365,12 +362,11 @@
       background: linear-gradient(90deg, var(--accent), var(--highlight));
       transition: width 0.05s linear;
     }
-    /* 2分割用ゲージ（最下部バー） */
     .dwell-bar-bottom {
       position: absolute;
       bottom: 0;
       left: 0;
-      height: 16px;
+      height: clamp(10px, 1.8dvh, 18px);
       width: 0%;
       background: linear-gradient(90deg, var(--accent), var(--highlight));
       transition: width 0.05s linear;
@@ -388,8 +384,8 @@
       grid-template-rows: 1fr 1fr;
       width: 100%;
       height: 100%;
-      gap: 12px;
-      padding: 12px;
+      gap: clamp(8px, 1.2dvw, 14px);
+      padding: clamp(8px, 1.2dvw, 14px);
     }
     .layout-grid-6 {
       display: grid;
@@ -397,38 +393,38 @@
       grid-template-rows: 1fr 1fr;
       width: 100%;
       height: 100%;
-      gap: 12px;
-      padding: 12px;
+      gap: clamp(8px, 1.2dvw, 14px);
+      padding: clamp(8px, 1.2dvw, 14px);
     }
     .target-box img {
-      width: 90%;
-      height: 80%;
+      width: 92%;
+      height: 82%;
       object-fit: contain;
       border-radius: 12px;
     }
 
-    /* 3. 写真撮影・登録画面 */
+    /* 3. 写真撮影・登録画面（アウトカメラ対応） */
     #photo-setup-screen {
-      padding: 20px;
+      padding: clamp(10px, 2dvh, 20px);
       align-items: center;
-      gap: 16px;
+      gap: clamp(8px, 1.5dvh, 16px);
       overflow-y: auto;
     }
     .camera-shutter-area {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: clamp(8px, 1.5dvh, 12px);
       width: 100%;
-      max-width: 440px;
+      max-width: 520px;
     }
-    #photo-canvas-feed {
+    /* アウトカメラ用プレビューは反転しない */
+    #photo-out-feed {
       width: 100%;
-      height: 240px;
+      height: clamp(180px, 34dvh, 280px);
       border-radius: 12px;
       background: #000;
       object-fit: cover;
-      transform: scaleX(-1);
       border: 2px solid #334155;
     }
     .btn-row {
@@ -438,10 +434,10 @@
       justify-content: center;
     }
     .action-btn {
-      padding: 12px 24px;
+      padding: 10px 22px;
       border-radius: 10px;
       border: none;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       background: var(--accent);
@@ -454,15 +450,15 @@
     .photo-tray {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       justify-content: center;
-      max-width: 600px;
+      max-width: 680px;
       width: 100%;
     }
     .photo-thumb-card {
       position: relative;
-      width: 100px;
-      height: 80px;
+      width: clamp(80px, 12dvw, 110px);
+      height: clamp(60px, 9dvh, 85px);
       border-radius: 8px;
       overflow: hidden;
       border: 2px solid #475569;
@@ -500,7 +496,7 @@
     </div>
   </header>
 
-  <!-- カメラ解析用ビデオ & 小窓 -->
+  <!-- インカメラ解析用ビデオ（視線認識用） -->
   <div id="camera-preview-wrap">
     <video id="webcam" playsinline autoplay muted></video>
     <div id="status-indicator"></div>
@@ -528,7 +524,7 @@
         <small style="font-size:13px; color:#94a3b8;">（Y字3分割・ランダム）</small>
       </button>
       <button class="home-btn span-2" onclick="openPhotoSetup()">
-        <span>📷 写真（カメラ）</span>
+        <span>📷 写真（アウトカメラで追加）</span>
         <small style="font-size:13px; color:#94a3b8;">（2枚〜10枚 撮影・選択）</small>
       </button>
     </div>
@@ -539,11 +535,11 @@
     <div id="targets-container"></div>
   </div>
 
-  <!-- 3. 写真撮影・登録画面 -->
+  <!-- 3. 写真撮影・登録画面（アウトカメラ） -->
   <div id="photo-setup-screen" class="screen">
-    <h3 style="color:var(--accent);">写真を撮影（2〜10枚）</h3>
+    <h3 style="color:var(--accent); font-size: clamp(16px, 2.5dvh, 22px);">アウトカメラで写真を撮影（2〜10枚）</h3>
     <div class="camera-shutter-area">
-      <video id="photo-canvas-feed" playsinline autoplay muted></video>
+      <video id="photo-out-feed" playsinline autoplay muted></video>
       <div class="btn-row">
         <button class="action-btn" id="btn-snap" onclick="snapPhoto()">撮影する</button>
         <button class="action-btn secondary" id="btn-play-photo" onclick="startPhotoMode()" disabled>決定（視線で選ぶ）</button>
@@ -571,8 +567,8 @@
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(523.25, now); // C5
-        osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.15); // C6
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.15);
         gain.gain.setValueAtTime(0.3, now);
         gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
         osc.start(now);
@@ -591,22 +587,25 @@
       window.speechSynthesis.speak(uttr);
     }
 
-    // --- グローバル変数・状態 ---
+    // --- グローバル状態 ---
     let currentMode = null;
     let currentTargetZone = 'NEUTRAL';
     let dwellStart = 0;
-    const DWELL_TIME_MS = 2000; // 2秒注視で確定
+    const DWELL_TIME_MS = 2000;
     let isLocked = false;
     let photosList = [];
 
-    // カメラ管理
-    let camera = null;
-    let isCameraActive = false;
+    // インカメラ（視線認識用）
+    let eyeCamera = null;
+    let isEyeCameraActive = false;
     const videoElement = document.getElementById('webcam');
-    const photoFeed = document.getElementById('photo-canvas-feed');
     const statusIndicator = document.getElementById('status-indicator');
 
-    // MediaPipe FaceMesh 初期化
+    // アウトカメラ（写真撮影用）
+    let outStream = null;
+    const photoOutFeed = document.getElementById('photo-out-feed');
+
+    // MediaPipe FaceMesh
     const faceMesh = new FaceMesh({
       locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
     });
@@ -620,61 +619,91 @@
 
     faceMesh.onResults(onFaceResults);
 
-    // --- カメラ制御（起動・完全停止） ---
-    async function startCamera() {
-      if (isCameraActive) return true;
+    // --- インカメラ起動・停止（視線用） ---
+    async function startEyeCamera() {
+      if (isEyeCameraActive) return true;
+      stopOutCamera(); // アウトカメラが動いていれば確実に停止
       statusIndicator.className = 'loading';
       try {
-        if (!camera) {
-          camera = new Camera(videoElement, {
+        if (!eyeCamera) {
+          eyeCamera = new Camera(videoElement, {
             onFrame: async () => {
-              if (isCameraActive) {
+              if (isEyeCameraActive) {
                 await faceMesh.send({ image: videoElement });
               }
             },
+            facingMode: 'user', // インカメラ指定
             width: 640,
             height: 480
           });
         }
-        await camera.start();
-        isCameraActive = true;
+        await eyeCamera.start();
+        isEyeCameraActive = true;
         document.body.classList.add('camera-on');
         statusIndicator.className = 'active';
         return true;
       } catch (err) {
-        console.error("Camera start error:", err);
+        console.error("Eye camera start error:", err);
         statusIndicator.className = '';
-        alert("カメラの起動に失敗しました。カメラ権限を確認してください。");
+        alert("インカメラの起動に失敗しました。カメラ権限を確認してください。");
         return false;
       }
     }
 
-    function stopCamera() {
-      if (camera) {
-        try { camera.stop(); } catch(e) {}
+    function stopEyeCamera() {
+      if (eyeCamera) {
+        try { eyeCamera.stop(); } catch(e) {}
       }
       if (videoElement && videoElement.srcObject) {
         videoElement.srcObject.getTracks().forEach(track => track.stop());
         videoElement.srcObject = null;
       }
-      if (photoFeed && photoFeed.srcObject) {
-        photoFeed.srcObject = null;
-      }
-      isCameraActive = false;
+      isEyeCameraActive = false;
       document.body.classList.remove('camera-on');
       statusIndicator.className = '';
     }
 
-    // --- 視線・顔向き判定（360度角度判定＋デッドゾーン） ---
+    // --- アウトカメラ起動・停止（写真撮影用） ---
+    async function startOutCamera() {
+      stopEyeCamera(); // 視線カメラを停止してハードウェアを解放
+      try {
+        const constraints = {
+          video: {
+            facingMode: { ideal: "environment" }, // 背面カメラを優先指定
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        };
+        outStream = await navigator.mediaDevices.getUserMedia(constraints);
+        photoOutFeed.srcObject = outStream;
+        await photoOutFeed.play();
+        return true;
+      } catch (err) {
+        console.error("Out camera start error:", err);
+        alert("アウトカメラ（背面）の起動に失敗しました。カメラ権限を確認してください。");
+        return false;
+      }
+    }
+
+    function stopOutCamera() {
+      if (outStream) {
+        outStream.getTracks().forEach(track => track.stop());
+        outStream = null;
+      }
+      if (photoOutFeed) {
+        photoOutFeed.srcObject = null;
+      }
+    }
+
+    // --- 視線・顔向き判定ロジック ---
     function onFaceResults(results) {
-      if (!isCameraActive || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
+      if (!isEyeCameraActive || !results.multiFaceLandmarks || results.multiFaceLandmarks.length === 0) {
         setGazeZone('NEUTRAL');
         return;
       }
 
       const landmarks = results.multiFaceLandmarks[0];
-
-      // 顔向きの比率算出
       const nose = landmarks[1];
       const leftEar = landmarks[234];
       const rightEar = landmarks[454];
@@ -687,7 +716,6 @@
       const faceHeight = Math.abs(chin.y - forehead.y);
       const verticalRatio = (nose.y - forehead.y) / faceHeight;
 
-      // 虹彩の左右偏り
       const rightIris = landmarks[468];
       const leftIris = landmarks[473];
       let irisH = 0.5;
@@ -697,35 +725,31 @@
         irisH = (rRatio + lRatio) / 2;
       }
 
-      // x: ユーザー視点で 左を見たらマイナス、右を見たらプラス
+      // iPad横画面の視野角に合わせて係数を微調整
       const x = -((horizontalRatio - 0.5) * 2.2 + (irisH - 0.5) * 1.5);
-      // y: ユーザー視点で 上を見たらマイナス、下を見たらプラス（見下ろし角を考慮し基準を0.58に設定）
       const y = (verticalRatio - 0.58) * 2.5;
-
       const r = Math.sqrt(x * x + y * y);
+
       let detected = 'NEUTRAL';
 
       if (currentMode === 'JANKEN') {
-        // じゃんけん：中央円（r < 0.13）は休憩、それ以外は方角（120度ずつ）
         const JANKEN_DEADZONE = 0.13;
         if (r < JANKEN_DEADZONE) {
           detected = 'NEUTRAL';
         } else {
-          // 0度=真上、90度=右、180度=真下、270度=左
           let deg = Math.atan2(x, -y) * (180 / Math.PI);
           if (deg < 0) deg += 360;
 
           if (deg >= 300 || deg < 60) {
-            detected = 'TOP';   // 上（チョキなど）
+            detected = 'TOP';
           } else if (deg >= 60 && deg < 180) {
-            detected = 'RIGHT'; // 右下（パーなど）
+            detected = 'RIGHT';
           } else {
-            detected = 'LEFT';  // 左下（グーなど）
+            detected = 'LEFT';
           }
         }
 
       } else if (currentMode === 'PHOTO' && photosList.length >= 4) {
-        // 写真4分割
         const H_DEAD = 0.08;
         if (x < -H_DEAD && y < 0) detected = 'ZONE_0';
         else if (x > H_DEAD && y < 0) detected = 'ZONE_1';
@@ -733,7 +757,6 @@
         else if (x > H_DEAD && y > 0) detected = 'ZONE_3';
 
       } else {
-        // 左右2分割（はい・いいえ / 〇・× / 右左 / 写真2枚）
         const H_DEADZONE = 0.10;
         if (x < -H_DEADZONE) {
           detected = 'LEFT';
@@ -745,7 +768,7 @@
       setGazeZone(detected);
     }
 
-    // --- ドウェル判定・タイマー更新 ---
+    // --- ドウェル判定・タイマー ---
     function setGazeZone(zone) {
       if (isLocked) return;
 
@@ -777,7 +800,6 @@
       }
     }
 
-    // --- 視覚UI更新（フォーカス＆ゲージ） ---
     function updateUIFocus(zone, progress) {
       const targets = document.querySelectorAll('.target-box, .janken-sector');
       targets.forEach(box => {
@@ -794,7 +816,6 @@
       });
     }
 
-    // --- 確定アクション ---
     function triggerSelection(zone) {
       const selectedBox = document.querySelector(`[data-zone="${zone}"]`);
       if (!selectedBox) return;
@@ -815,7 +836,7 @@
         updateUIFocus(null, 0);
 
         if (['YESNO', 'OX', 'JANKEN'].includes(currentMode)) {
-          buildPlayUI(currentMode); // 毎回ランダム再配置
+          buildPlayUI(currentMode);
         }
         isLocked = false;
       }, 1600);
@@ -833,7 +854,8 @@
       isLocked = false;
       currentTargetZone = 'NEUTRAL';
       updateUIFocus(null, 0);
-      stopCamera(); // ホームに戻ったらカメラを完全停止
+      stopEyeCamera();
+      stopOutCamera();
       showScreen('home-screen');
     }
 
@@ -850,10 +872,10 @@
       currentMode = mode;
       buildPlayUI(mode);
       showScreen('play-screen');
-      await startCamera(); // モード開始時にカメラ起動
+      await startEyeCamera();
     }
 
-    // --- プレイ画面UI生成 ---
+    // --- UI生成 ---
     function buildPlayUI(mode) {
       const container = document.getElementById('targets-container');
       container.innerHTML = '';
@@ -892,7 +914,6 @@
       }
     }
 
-    // 通常の2分割用ボックス
     function renderStandardBox(parent, data, zone) {
       const box = document.createElement('div');
       box.className = 'target-box';
@@ -914,12 +935,10 @@
       parent.appendChild(box);
     }
 
-    // 案A：じゃんけん Y字3分割の描画
     function renderJankenUI(container) {
       const wrap = document.createElement('div');
       wrap.className = 'janken-container';
 
-      // 手のランダム配置
       const hands = [
         { text: '✊ グー', speech: 'グー', color: '#ef4444' },
         { text: '✌ チョキ', speech: 'チョキ', color: '#eab308' },
@@ -946,7 +965,6 @@
         wrap.appendChild(sector);
       });
 
-      // Y字境界線 (SVG)
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "janken-lines");
       svg.setAttribute("viewBox", "0 0 100 100");
@@ -958,7 +976,6 @@
       `;
       wrap.appendChild(svg);
 
-      // 中央デッドゾーン（たいき円）
       const neutralCircle = document.createElement('div');
       neutralCircle.className = 'neutral-center-circle';
       neutralCircle.innerHTML = `<span>たいき</span>`;
@@ -967,12 +984,11 @@
       container.appendChild(wrap);
     }
 
-    // --- 写真モード ---
+    // --- 写真モード（アウトカメラ操作） ---
     async function openPhotoSetup() {
       AudioEngine.init();
       showScreen('photo-setup-screen');
-      await startCamera();
-      photoFeed.srcObject = videoElement.srcObject;
+      await startOutCamera(); // アウトカメラ起動
       updatePhotoTray();
     }
 
@@ -982,12 +998,11 @@
         return;
       }
       const canvas = document.createElement('canvas');
-      canvas.width = videoElement.videoWidth || 640;
-      canvas.height = videoElement.videoHeight || 480;
+      canvas.width = photoOutFeed.videoWidth || 1280;
+      canvas.height = photoOutFeed.videoHeight || 720;
       const ctx = canvas.getContext('2d');
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+      // アウトカメラなので左右反転せずそのまま描画
+      ctx.drawImage(photoOutFeed, 0, 0, canvas.width, canvas.height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
 
       photosList.push(dataUrl);
@@ -1019,11 +1034,13 @@
       playBtn.disabled = photosList.length < 2;
     }
 
-    function startPhotoMode() {
+    async function startPhotoMode() {
       if (photosList.length < 2) return;
+      stopOutCamera(); // アウトカメラを停止
       currentMode = 'PHOTO';
       buildPlayUI('PHOTO');
       showScreen('play-screen');
+      await startEyeCamera(); // 視線追跡用インカメラを起動
     }
 
     function renderPhotoPlayUI(container) {
@@ -1033,7 +1050,6 @@
         renderStandardBox(container, { imgSrc: photosList[0] }, 'LEFT');
         renderStandardBox(container, { imgSrc: photosList[1] }, 'RIGHT');
       } else if (count === 3) {
-        // 3枚写真もY字分割で配置
         const wrap = document.createElement('div');
         wrap.className = 'janken-container';
         const zones = ['TOP', 'LEFT', 'RIGHT'];
@@ -1044,7 +1060,7 @@
           const card = document.createElement('div');
           card.className = 'janken-content-card';
           card.innerHTML = `
-            <img src="${photosList[i]}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;">
+            <img src="${photosList[i]}" style="width:clamp(100px, 16dvw, 180px);height:clamp(70px, 12dvh, 120px);object-fit:cover;border-radius:8px;">
             <div class="dwell-bar-wrap"><div class="dwell-bar"></div></div>
           `;
           sector.appendChild(card);

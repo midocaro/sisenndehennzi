@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>視線で返事アプリ v4.0</title>
+  <title>視線で返事アプリ v4.1</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -155,6 +155,17 @@
     }
 
     body.gaze-active #btn-recalib {
+      display: inline-flex;
+    }
+
+    #btn-header-reset {
+      display: none;
+      background: var(--yes-color);
+      color: #052e16;
+      font-weight: 800;
+    }
+
+    body.result-held #btn-header-reset {
       display: inline-flex;
     }
 
@@ -440,7 +451,7 @@
     }
 
     .radial-sector-fill.triggered {
-      fill: rgba(250, 204, 21, 0.22);
+      fill: rgba(250, 204, 21, 0.25);
     }
 
     .radial-divider {
@@ -468,9 +479,15 @@
     }
 
     .radial-plate.triggered {
-      transform: translate(-50%, -50%) scale(1.05);
+      transform: translate(-50%, -50%) scale(1.07);
       opacity: 1 !important;
       z-index: 9;
+    }
+
+    .radial-plate.unselected {
+      transform: translate(-50%, -50%) scale(0.9);
+      opacity: 0.28;
+      filter: grayscale(0.75) brightness(0.65);
     }
 
     /* ターゲットカード共通 */
@@ -504,10 +521,22 @@
 
     .target-card.triggered {
       border-color: var(--highlight) !important;
+      border-width: 6px;
       background: #854d0e !important;
       color: #ffffff !important;
-      box-shadow: 0 0 48px rgba(250, 204, 21, 0.92);
+      box-shadow: 0 0 54px rgba(250, 204, 21, 0.95);
       animation: flashConfirm 0.55s ease-out;
+    }
+
+    .target-card:not(.radial-plate).triggered {
+      transform: scale(1.04);
+      opacity: 1 !important;
+    }
+
+    .target-card:not(.radial-plate).unselected {
+      transform: scale(0.92);
+      opacity: 0.28;
+      filter: grayscale(0.75) brightness(0.65);
     }
 
     .target-card:disabled {
@@ -534,6 +563,25 @@
       font-size: clamp(10px, 1.3dvw, 14px);
       font-weight: 800;
       pointer-events: none;
+    }
+
+    .selected-ribbon {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: var(--highlight);
+      color: #0b1120;
+      font-size: clamp(11px, 1.4dvw, 15px);
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .target-card.triggered .selected-ribbon {
+      display: inline-block;
     }
 
     .card-label {
@@ -564,7 +612,61 @@
       100% { filter: brightness(1); }
     }
 
-    /* 中央フォーカスアニメーション（0.5秒自動正面キャリブレーション中） */
+    /* 選択確定後の保持＆リセットパネル（中央の余白に表示） */
+    #result-reset-panel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 18px 24px;
+      border-radius: 20px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 3px solid var(--highlight);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.85);
+      z-index: 65;
+      min-width: clamp(200px, 24dvw, 290px);
+      text-align: center;
+    }
+
+    #result-reset-panel.visible {
+      display: flex;
+    }
+
+    #result-label-text {
+      font-size: clamp(18px, 2.4dvw, 26px);
+      font-weight: 900;
+      color: var(--highlight);
+      line-height: 1.25;
+    }
+
+    #btn-reset-selection {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 26px;
+      font-size: clamp(15px, 1.9dvw, 19px);
+      font-weight: 900;
+      font-family: inherit;
+      background: var(--yes-color);
+      color: #052e16;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    #btn-reset-selection:hover {
+      filter: brightness(1.08);
+    }
+
+    #btn-reset-selection:active {
+      transform: scale(0.96);
+    }
+
+    /* 中央正面合わせポインタ（2秒カウントダウン後に開始） */
     #calib-focus-overlay {
       position: absolute;
       inset: 0;
@@ -581,21 +683,22 @@
 
     .calib-ring-box {
       position: relative;
-      width: 196px;
-      height: 196px;
+      width: 214px;
+      height: 214px;
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.94);
-      border: 3px solid rgba(56, 189, 248, 0.5);
+      border: 3px solid rgba(56, 189, 248, 0.55);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 40px rgba(0, 0, 0, 0.88);
+      box-shadow: 0 0 42px rgba(0, 0, 0, 0.9);
+      gap: 6px;
     }
 
     .calib-ripple {
       position: absolute;
-      inset: -14px;
+      inset: -16px;
       border-radius: 50%;
       border: 2px solid var(--accent);
       opacity: 0;
@@ -609,24 +712,67 @@
 
     #calib-progress-ring {
       position: absolute;
-      inset: -6px;
+      inset: -7px;
       border-radius: 50%;
       background: conic-gradient(var(--highlight) 0deg, transparent 0deg);
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #000 calc(100% - 7px));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
     }
 
-    #calib-icon {
-      font-size: 48px;
-      line-height: 1.1;
+    /* 中央の正面合わせポインタ（照準＋ドット） */
+    .calib-pointer {
+      position: relative;
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 3px solid rgba(56, 189, 248, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calib-pointer::before,
+    .calib-pointer::after {
+      content: "";
+      position: absolute;
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    .calib-pointer::before {
+      width: 2px;
+      height: 82px;
+    }
+
+    .calib-pointer::after {
+      width: 82px;
+      height: 2px;
+    }
+
+    .calib-pointer-dot {
+      position: relative;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.95);
     }
 
     #calib-prompt-text {
-      margin-top: 6px;
+      margin-top: 8px;
       font-size: 15px;
       font-weight: 800;
       color: var(--highlight);
       text-align: center;
+      line-height: 1.25;
+    }
+
+    #calib-countdown-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      min-height: 18px;
     }
 
     /* 3. カメラ・画像追加画面（アウトカメラ・正像 ＋ ファイル選択） */
@@ -865,16 +1011,34 @@
       }
 
       .calib-ring-box {
-        width: 148px;
-        height: 148px;
+        width: 168px;
+        height: 168px;
       }
 
-      #calib-icon {
-        font-size: 36px;
+      .calib-pointer {
+        width: 50px;
+        height: 50px;
+      }
+
+      .calib-pointer::before {
+        height: 62px;
+      }
+
+      .calib-pointer::after {
+        width: 62px;
       }
 
       #calib-prompt-text {
-        font-size: 12px;
+        font-size: 13px;
+      }
+
+      #calib-countdown-text {
+        font-size: 11px;
+      }
+
+      #result-reset-panel {
+        padding: 14px 18px;
+        gap: 8px;
       }
 
       #camera-preview-wrap {
@@ -905,9 +1069,10 @@
   <header>
     <div class="header-left">
       <button type="button" id="btn-home">◀ ホーム</button>
-      <div id="header-title">👀 視線で返事アプリ v4.0</div>
+      <div id="header-title">👀 視線で返事アプリ v4.1</div>
     </div>
     <div class="play-controls">
+      <button type="button" class="ctrl-btn" id="btn-header-reset">🔄 リセット</button>
       <button type="button" class="ctrl-btn" id="btn-recalib">🎯 正面リセット</button>
       <button type="button" class="ctrl-btn" id="btn-gaze-toggle">👁️ 視線入力にする</button>
       <label class="gauge-toggle">
@@ -920,7 +1085,7 @@
   <!-- 1. ホーム画面 -->
   <section id="home-screen" class="screen">
     <div class="home-heading">
-      <h1>視線で返事アプリ v4.0</h1>
+      <h1>視線で返事アプリ v4.1</h1>
       <p>モードをえらんでね（ホームにもどるとカメラは切れます）</p>
     </div>
     <div class="home-grid">
@@ -967,13 +1132,23 @@
     <div id="play-stage">
       <div id="targets-container"></div>
 
+      <!-- 中央正面合わせポインタ（2秒後に開始） -->
       <div id="calib-focus-overlay">
         <div class="calib-ring-box">
           <div class="calib-ripple"></div>
           <div id="calib-progress-ring"></div>
-          <div id="calib-icon">👀</div>
+          <div class="calib-pointer">
+            <div class="calib-pointer-dot"></div>
+          </div>
           <div id="calib-prompt-text">ここを見てね</div>
+          <div id="calib-countdown-text">正面を合わせています…</div>
         </div>
+      </div>
+
+      <!-- 選択結果保持＆リセットボタン -->
+      <div id="result-reset-panel">
+        <div id="result-label-text">選択しました</div>
+        <button type="button" id="btn-reset-selection">🔄 リセット（つぎへ）</button>
       </div>
     </div>
   </section>
@@ -1009,20 +1184,20 @@
     const VISION_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
     const FACE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
 
-    // 視線入力パラメータ（敏感なしきい値 ＋ 累計1.4秒）
+    // 視線入力パラメータ（正面合わせ2秒後開始・敏感しきい値・累計1.4秒）
     const GAZE_LR_THRESHOLD = 0.055;
     const RADIAL_DEADZONE = 0.055;
     const GAZE_SLIDER_FULL_SCALE = 0.30;
-    const AUTO_CALIB_DURATION_MS = 500;
+    const AUTO_CALIB_DURATION_MS = 2000; // 2秒間正面合わせを行ってから開始
     const FACE_LOST_RECALIB_MS = 800;
-    const GAZE_DURATION_MS = 1400; // 累計1.4秒で確定
-    const CONFIRM_LOCK_MS = 1600;
-    const TOUCH_COOLDOWN_MS = 1000;
+    const GAZE_DURATION_MS = 1400;       // 累計1.4秒で確定
+    const TOUCH_COOLDOWN_MS = 800;
     const MAX_PHOTOS = 10;
 
     // DOM参照
     const btnHome = document.getElementById('btn-home');
     const headerTitle = document.getElementById('header-title');
+    const btnHeaderReset = document.getElementById('btn-header-reset');
     const btnRecalib = document.getElementById('btn-recalib');
     const btnGazeToggle = document.getElementById('btn-gaze-toggle');
     const toggleGauge = document.getElementById('toggle-gauge');
@@ -1041,8 +1216,12 @@
 
     const calibOverlay = document.getElementById('calib-focus-overlay');
     const calibProgressRing = document.getElementById('calib-progress-ring');
-    const calibIcon = document.getElementById('calib-icon');
     const calibPromptText = document.getElementById('calib-prompt-text');
+    const calibCountdownText = document.getElementById('calib-countdown-text');
+
+    const resultResetPanel = document.getElementById('result-reset-panel');
+    const resultLabelText = document.getElementById('result-label-text');
+    const btnResetSelection = document.getElementById('btn-reset-selection');
 
     const photoOutFeed = document.getElementById('photo-out-feed');
     const shutterFlash = document.getElementById('shutter-flash');
@@ -1084,7 +1263,7 @@
     let isSwitchingCpu = false;
     let consecutiveErrors = 0;
 
-    // 0.5秒自動正面キャリブレーション状態 ('idle' | 'waiting' | 'sampling' | 'done')
+    // 2秒自動正面キャリブレーション状態 ('idle' | 'waiting' | 'sampling' | 'done')
     let autoCalibState = 'idle';
     let calibStartTime = 0;
     let calibSamplesX = [];
@@ -1095,11 +1274,10 @@
     let smoothedY = 0;
     let faceLostTime = 0;
 
-    // 累計注視・確定制御（各ゾーン独立に合計時間を保持）
+    // 累計注視・確定保持制御
     let dwellAccum = new Map();
     let lastDwellTime = 0;
-    let isConfirmLocked = false;
-    let confirmTimerId = null;
+    let isResultHeld = false; // 確定後、リセットボタンが押されるまで保持
     let cooldownUntil = 0;
 
     // --- ユーティリティ ---
@@ -1194,6 +1372,13 @@
       } catch (e) {}
     }
 
+    // --- 確定結果パネルの表示制御 ---
+    function hideResultPanel() {
+      isResultHeld = false;
+      document.body.classList.remove('result-held');
+      resultResetPanel.classList.remove('visible');
+    }
+
     // --- 画面切り替え ---
     function setScreen(nextScreen) {
       currentScreen = nextScreen;
@@ -1204,40 +1389,31 @@
     }
 
     function goHome() {
-      if (confirmTimerId) {
-        clearTimeout(confirmTimerId);
-        confirmTimerId = null;
-      }
-      isConfirmLocked = false;
+      hideResultPanel();
       currentMode = null;
       radialSectors = [];
       stopGazeMode();
       stopOutCamera();
       targetsContainer.innerHTML = '';
-      headerTitle.textContent = '👀 視線で返事アプリ v4.0';
+      headerTitle.textContent = '👀 視線で返事アプリ v4.1';
       setScreen('home');
     }
 
     function openPlayMode(mode) {
       unlockAudio();
-      if (confirmTimerId) {
-        clearTimeout(confirmTimerId);
-        confirmTimerId = null;
-      }
-      isConfirmLocked = false;
+      hideResultPanel();
       stopOutCamera();
       stopGazeMode();
       currentMode = mode;
 
       const meta = {
-        yesno: { title: '💬 はい・いいえ (v4.0)', icon: '💬' },
-        ox: { title: '⭕ 〇・× (v4.0)', icon: '⭕' },
-        janken: { title: '✊ じゃんけん (v4.0)', icon: '✊' },
-        photo: { title: '📷 しゃしん選択 (v4.0)', icon: '📷' }
-      }[mode];
+        yesno: '💬 はい・いいえ (v4.1)',
+        ox: '⭕ 〇・× (v4.1)',
+        janken: '✊ じゃんけん (v4.1)',
+        photo: '📷 しゃしん選択 (v4.1)'
+      };
 
-      headerTitle.textContent = meta.title;
-      calibIcon.textContent = meta.icon;
+      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.1';
       setScreen('play');
       renderTargets();
     }
@@ -1245,10 +1421,8 @@
     // --- 放射状レイアウト計算（何枚でも画面の端に均等配置） ---
     function getRadialAngles(count) {
       if (count === 4) {
-        // 4枚は四隅（右上・右下・左下・左上）
         return [45, 135, 225, 315];
       }
-      // 3枚は上(0°)・右下(120°)・左下(240°)、5枚以上は真上から時計回りに均等
       const step = 360 / count;
       return Array.from({ length: count }, (_, i) => normalizeDeg(i * step));
     }
@@ -1280,7 +1454,6 @@
       }
 
       if (isPhoto) {
-        // 写真が見やすいようにやや横長バランスを維持
         w = Math.min(w, Math.round(stageW * 0.32));
         h = Math.min(h, Math.round(stageH * 0.32));
       }
@@ -1333,6 +1506,7 @@
       btn.type = 'button';
       btn.className = options.extraClass ? `target-card ${options.extraClass}` : 'target-card';
       btn.dataset.zone = zone;
+      btn.dataset.displayName = options.displayName || options.label || options.badge || '選択';
       if (options.speech) btn.dataset.speech = options.speech;
       if (options.color) btn.style.color = options.color;
 
@@ -1354,12 +1528,17 @@
         btn.appendChild(span);
       }
 
+      const ribbon = document.createElement('span');
+      ribbon.className = 'selected-ribbon';
+      ribbon.textContent = '✓ えらんだよ';
+      btn.appendChild(ribbon);
+
       const bar = document.createElement('div');
       bar.className = 'dwell-bar';
       btn.appendChild(bar);
 
       btn.addEventListener('click', () => {
-        if (isConfirmLocked || performance.now() < cooldownUntil) return;
+        if (isResultHeld || performance.now() < cooldownUntil) return;
         unlockAudio();
         confirmZone(zone);
       });
@@ -1368,7 +1547,6 @@
     }
 
     function buildRadialSectorPolygon(startDeg, endDeg) {
-      // 中心(50,50)から十分大きい半径R=150で扇形ポリゴンを作成
       const R = 150;
       const points = ['50,50'];
       let span = normalizeDeg(endDeg - startDeg);
@@ -1400,7 +1578,6 @@
       const wrap = document.createElement('div');
       wrap.className = 'layout-radial';
 
-      // SVG: 放射状セクターハイライト ＋ 薄い境界線（待機円なし）
       const svgNS = 'http://www.w3.org/2000/svg';
       const svg = document.createElementNS(svgNS, 'svg');
       svg.setAttribute('class', 'radial-bg-svg');
@@ -1428,12 +1605,12 @@
 
       wrap.appendChild(svg);
 
-      // 各プレートを端へ配置
       radialSectors.forEach((sec, idx) => {
         const item = items[idx];
         const btn = createCardButton(sec.zone, {
           extraClass: 'radial-plate',
           label: item.label,
+          displayName: item.displayName || item.label || `${idx + 1}番`,
           speech: item.speech,
           color: item.color,
           imgSrc: item.imgSrc,
@@ -1455,8 +1632,8 @@
         const wrap = document.createElement('div');
         wrap.className = 'layout-edge-2';
         const items = shuffled([
-          { label: 'はい', speech: 'はい', color: 'var(--yes-color)' },
-          { label: 'いいえ', speech: 'いいえ', color: 'var(--no-color)' }
+          { label: 'はい', displayName: 'はい', speech: 'はい', color: 'var(--yes-color)' },
+          { label: 'いいえ', displayName: 'いいえ', speech: 'いいえ', color: 'var(--no-color)' }
         ]);
         wrap.appendChild(createCardButton('left', items[0]));
         wrap.appendChild(createCardButton('right', items[1]));
@@ -1465,17 +1642,17 @@
         const wrap = document.createElement('div');
         wrap.className = 'layout-edge-2 mode-ox';
         const items = shuffled([
-          { label: '〇', speech: 'まる', color: 'var(--maru-color)' },
-          { label: '×', speech: 'ばつ', color: 'var(--batsu-color)' }
+          { label: '〇', displayName: '〇（まる）', speech: 'まる', color: 'var(--maru-color)' },
+          { label: '×', displayName: '×（ばつ）', speech: 'ばつ', color: 'var(--batsu-color)' }
         ]);
         wrap.appendChild(createCardButton('left', items[0]));
         wrap.appendChild(createCardButton('right', items[1]));
         targetsContainer.appendChild(wrap);
       } else if (currentMode === 'janken') {
         const hands = shuffled([
-          { label: '✊ グー', speech: 'グー', color: '#ef4444', statusLabel: 'グー' },
-          { label: '✌ チョキ', speech: 'チョキ', color: '#eab308', statusLabel: 'チョキ' },
-          { label: '✋ パー', speech: 'パー', color: '#38bdf8', statusLabel: 'パー' }
+          { label: '✊ グー', displayName: '✊ グー', speech: 'グー', color: '#ef4444', statusLabel: 'グー' },
+          { label: '✌ チョキ', displayName: '✌ チョキ', speech: 'チョキ', color: '#eab308', statusLabel: 'チョキ' },
+          { label: '✋ パー', displayName: '✋ パー', speech: 'パー', color: '#38bdf8', statusLabel: 'パー' }
         ]);
         renderRadialLayout(hands, false);
       } else if (currentMode === 'photo') {
@@ -1483,13 +1660,14 @@
         if (count === 2) {
           const wrap = document.createElement('div');
           wrap.className = 'layout-edge-2';
-          wrap.appendChild(createCardButton('left', { imgSrc: photos[0], alt: '写真 1', badge: '1' }));
-          wrap.appendChild(createCardButton('right', { imgSrc: photos[1], alt: '写真 2', badge: '2' }));
+          wrap.appendChild(createCardButton('left', { imgSrc: photos[0], alt: '写真 1', badge: '1', displayName: '1番の写真' }));
+          wrap.appendChild(createCardButton('right', { imgSrc: photos[1], alt: '写真 2', badge: '2', displayName: '2番の写真' }));
           targetsContainer.appendChild(wrap);
         } else if (count >= 3) {
           const items = photos.map((src, idx) => ({
             imgSrc: src,
-            statusLabel: `${idx + 1}番`
+            statusLabel: `${idx + 1}番`,
+            displayName: `${idx + 1}番の写真`
           }));
           renderRadialLayout(items, true);
         }
@@ -1502,7 +1680,7 @@
     // --- 視覚リセット ---
     function resetCardVisuals() {
       targetsContainer.querySelectorAll('.target-card').forEach((el) => {
-        el.classList.remove('focused', 'dimmed');
+        el.classList.remove('focused', 'dimmed', 'unselected', 'triggered');
         if (!el.classList.contains('radial-plate')) {
           el.style.transform = '';
           el.style.filter = '';
@@ -1510,7 +1688,7 @@
         }
       });
       targetsContainer.querySelectorAll('.radial-sector-fill').forEach((el) => {
-        el.classList.remove('focused');
+        el.classList.remove('focused', 'triggered');
       });
     }
 
@@ -1523,7 +1701,7 @@
         if (bar) bar.style.width = '0%';
       });
       targetsContainer.querySelectorAll('.radial-sector-fill').forEach((el) => {
-        el.classList.remove('focused', 'triggered');
+        el.classList.remove('focused');
       });
     }
 
@@ -1549,16 +1727,34 @@
       gazeStatusText.textContent = message;
     }
 
-    function renderCalibOverlay(state, progress) {
-      if (isConfirmLocked || gazeMode !== 'active' || currentScreen !== 'play') {
+    function renderCalibOverlay(state, progress, remainingMs = AUTO_CALIB_DURATION_MS) {
+      if (isResultHeld || currentScreen !== 'play') {
         calibOverlay.classList.remove('visible');
         return;
       }
-      if (state === 'waiting' || state === 'sampling') {
+      if (gazeMode === 'loading') {
+        calibOverlay.classList.add('visible');
+        calibProgressRing.style.background = 'conic-gradient(var(--highlight) 0deg, transparent 0deg)';
+        calibPromptText.textContent = 'まんなかを見てね';
+        calibCountdownText.textContent = 'カメラを準備中…';
+        return;
+      }
+      if (gazeMode !== 'active') {
+        calibOverlay.classList.remove('visible');
+        return;
+      }
+      if (state === 'waiting') {
+        calibOverlay.classList.add('visible');
+        calibProgressRing.style.background = 'conic-gradient(var(--highlight) 0deg, transparent 0deg)';
+        calibPromptText.textContent = 'まんなかを見てね';
+        calibCountdownText.textContent = '顔を探しています…';
+      } else if (state === 'sampling') {
         calibOverlay.classList.add('visible');
         const deg = Math.round(clamp(0, 1, progress) * 360);
+        const secLeft = Math.max(0.1, remainingMs / 1000).toFixed(1);
         calibProgressRing.style.background = `conic-gradient(var(--highlight) ${deg}deg, transparent ${deg}deg)`;
-        calibPromptText.textContent = state === 'waiting' ? 'ここを見てね' : 'そのまま まっすぐ！';
+        calibPromptText.textContent = 'そのまま まっすぐ！';
+        calibCountdownText.textContent = `あと ${secLeft} 秒でスタート`;
       } else {
         calibOverlay.classList.remove('visible');
         calibProgressRing.style.background = 'conic-gradient(var(--highlight) 0deg, transparent 0deg)';
@@ -1573,64 +1769,88 @@
       if (nextMode === 'loading') {
         btnGazeToggle.textContent = '⏳ 準備中…（タッチに戻す）';
         statusDot.className = 'loading';
+        renderCalibOverlay('waiting', 0);
       } else if (nextMode === 'active') {
         btnGazeToggle.textContent = '👆 タッチに戻す';
         statusDot.className = 'active';
       } else {
         btnGazeToggle.textContent = '👁️ 視線入力にする';
         statusDot.className = '';
+        calibOverlay.classList.remove('visible');
       }
 
       if (statusMessage) resetSlider(statusMessage);
     }
 
-    // --- 確定処理（視線・タッチ共通） ---
+    // --- 確定処理（リセットボタンが押されるまでそのまま保持） ---
     function confirmZone(zone) {
-      if (isConfirmLocked) return;
+      if (isResultHeld) return;
       const target = targetsContainer.querySelector(`.target-card[data-zone="${zone}"]`);
       if (!target) return;
 
-      isConfirmLocked = true;
-      resetCardVisuals();
-      clearAllDwell();
+      isResultHeld = true;
+      document.body.classList.add('result-held');
+      lastDwellTime = 0;
       calibOverlay.classList.remove('visible');
 
+      // 選択したプレートを強調し、他を控えめにして一目でわかるように保持
       targetsContainer.querySelectorAll('.target-card').forEach((el) => {
         el.disabled = true;
+        el.classList.remove('focused', 'dimmed');
+        if (!el.classList.contains('radial-plate')) {
+          el.style.transform = '';
+          el.style.filter = '';
+          el.style.opacity = '';
+        }
+        const isPicked = el.dataset.zone === zone;
+        el.classList.toggle('triggered', isPicked);
+        el.classList.toggle('unselected', !isPicked);
+        const bar = el.querySelector('.dwell-bar');
+        if (bar && isPicked) bar.style.width = '100%';
       });
-      target.classList.add('triggered');
 
-      const secFill = targetsContainer.querySelector(`.radial-sector-fill[data-zone="${zone}"]`);
-      if (secFill) secFill.classList.add('triggered');
+      targetsContainer.querySelectorAll('.radial-sector-fill').forEach((el) => {
+        el.classList.remove('focused');
+        el.classList.toggle('triggered', el.dataset.zone === zone);
+      });
+
+      const displayName = target.dataset.displayName || '選択';
+      resultLabelText.textContent = `✅ 「${displayName}」`;
+      resultResetPanel.classList.add('visible');
+
+      if (gazeMode === 'active') {
+        resetSlider(`確定: ${displayName}（リセット待ち）`);
+      }
 
       playTone(523.25, 1046.5, 0.42, 0.3);
       if (currentMode !== 'photo' && target.dataset.speech) {
         speak(target.dataset.speech);
       }
+    }
 
-      if (confirmTimerId) clearTimeout(confirmTimerId);
-      confirmTimerId = setTimeout(() => {
-        confirmTimerId = null;
-        if (currentScreen !== 'play') return;
+    // --- リセットボタン押下時の処理（次の選択へ） ---
+    function resetSelection() {
+      if (!isResultHeld || currentScreen !== 'play') return;
+      unlockAudio();
+      hideResultPanel();
 
-        if (currentMode === 'yesno' || currentMode === 'ox' || currentMode === 'janken') {
-          renderTargets();
-        } else {
-          target.classList.remove('triggered');
-          if (secFill) secFill.classList.remove('triggered');
-          targetsContainer.querySelectorAll('.target-card').forEach((el) => {
-            el.disabled = false;
-          });
-          resetCardVisuals();
-          clearAllDwell();
-        }
+      if (currentMode === 'yesno' || currentMode === 'ox' || currentMode === 'janken') {
+        renderTargets();
+      } else {
+        targetsContainer.querySelectorAll('.target-card').forEach((el) => {
+          el.disabled = false;
+        });
+        resetCardVisuals();
+        clearAllDwell();
+      }
 
-        cooldownUntil = performance.now() + TOUCH_COOLDOWN_MS;
-        isConfirmLocked = false;
-        if (gazeMode === 'active' && (autoCalibState === 'waiting' || autoCalibState === 'sampling')) {
-          renderCalibOverlay(autoCalibState, 0);
-        }
-      }, CONFIRM_LOCK_MS);
+      cooldownUntil = performance.now() + TOUCH_COOLDOWN_MS;
+      lastDwellTime = 0;
+
+      if (gazeMode === 'active') {
+        // 視線入力ON中なら正面合わせポインタ（2秒）から再開して誤選択を防ぐ
+        resetCalibration(true);
+      }
     }
 
     // --- 3点UI更新 ---
@@ -1689,7 +1909,6 @@
         const r = Math.sqrt(scoreX * scoreX + scoreY * scoreY);
         if (r < RADIAL_DEADZONE) return null;
 
-        // 0°=真上, 90°=右, 180°=真下, 270°=左
         const deg = normalizeDeg(Math.atan2(scoreX, -scoreY) * (180 / Math.PI));
         let best = null;
         let bestDiff = Infinity;
@@ -1744,9 +1963,9 @@
 
     // --- 累計時間（1.4秒）の更新：中央・別方向・一時的な顔外れでもそのまま残す ---
     function updateCumulativeDwell(zone, now) {
-      if (isConfirmLocked || now < cooldownUntil) {
+      if (isResultHeld || now < cooldownUntil) {
         lastDwellTime = 0;
-        renderAllDwellBars(null);
+        if (!isResultHeld) renderAllDwellBars(null);
         return;
       }
 
@@ -1761,12 +1980,11 @@
           confirmZone(zone);
         }
       } else {
-        // 中央に戻っても溜まったゲージはそのまま残す
         renderAllDwellBars(zone);
       }
     }
 
-    // --- 0.5秒自動正面キャリブレーション ---
+    // --- 2秒自動正面キャリブレーション ---
     function resetCalibration(shouldClearDwell = true) {
       if (gazeMode !== 'active') return;
       autoCalibState = 'waiting';
@@ -1777,14 +1995,17 @@
       smoothedY = 0;
       faceLostTime = 0;
       lastDwellTime = 0;
-      resetCardVisuals();
-      if (shouldClearDwell) {
-        clearAllDwell();
-      } else {
-        renderAllDwellBars(null);
+
+      if (!isResultHeld) {
+        resetCardVisuals();
+        if (shouldClearDwell) {
+          clearAllDwell();
+        } else {
+          renderAllDwellBars(null);
+        }
+        resetSlider('顔を探しています…');
+        renderCalibOverlay('waiting', 0, AUTO_CALIB_DURATION_MS);
       }
-      resetSlider('顔を探しています…');
-      renderCalibOverlay('waiting', 0);
     }
 
     // --- MediaPipe FaceLandmarker 読み込み ---
@@ -1864,12 +2085,17 @@
 
     // --- 推論結果処理 ---
     function handleFaceResults(results, now) {
+      // 選択結果の保持中は視線判定を止めて結果をそのまま維持する
+      if (isResultHeld) {
+        calibOverlay.classList.remove('visible');
+        return;
+      }
+
       const hasFace = Boolean(results && results.faceLandmarks && results.faceLandmarks.length > 0);
 
       if (!hasFace) {
         lastDwellTime = 0;
         resetCardVisuals();
-        // 顔が一瞬外れても溜まった累計ゲージは消さずに表示を残す
         renderAllDwellBars(null);
 
         if (autoCalibState === 'sampling') {
@@ -1877,18 +2103,17 @@
           calibSamplesX = [];
           calibSamplesY = [];
           resetSlider('顔を探しています…');
-          renderCalibOverlay('waiting', 0);
+          renderCalibOverlay('waiting', 0, AUTO_CALIB_DURATION_MS);
         } else if (autoCalibState === 'done') {
           if (faceLostTime === 0) faceLostTime = now;
           if (now - faceLostTime >= FACE_LOST_RECALIB_MS) {
-            // 0.8秒以上外れたら自動再キャリブレーション（ゲージは保持）
             resetCalibration(false);
           } else {
             resetSlider('顔が外れました');
           }
         } else {
           resetSlider('顔を探しています…');
-          renderCalibOverlay('waiting', 0);
+          renderCalibOverlay('waiting', 0, AUTO_CALIB_DURATION_MS);
         }
         return;
       }
@@ -1940,20 +2165,15 @@
         eyeScoreY * eyeWeightY + headPitchScore * 0.9
       );
 
-      if (isConfirmLocked) {
-        calibOverlay.classList.remove('visible');
-        return;
-      }
-
-      // 0.5秒自動正面キャリブレーション
+      // 2秒間の正面合わせポインタ＆カウントダウン
       if (autoCalibState === 'waiting') {
         autoCalibState = 'sampling';
         calibStartTime = now;
         calibSamplesX = [combinedRawX];
         calibSamplesY = [combinedRawY];
         playTone(440, 523.25, 0.14, 0.15);
-        resetSlider('正面合わせ中…');
-        renderCalibOverlay('sampling', 0);
+        resetSlider('正面合わせ中…（2秒）');
+        renderCalibOverlay('sampling', 0, AUTO_CALIB_DURATION_MS);
         return;
       }
 
@@ -1961,9 +2181,10 @@
         calibSamplesX.push(combinedRawX);
         calibSamplesY.push(combinedRawY);
         const elapsed = now - calibStartTime;
+        const remaining = Math.max(0, AUTO_CALIB_DURATION_MS - elapsed);
         const progress = clamp(0, 1, elapsed / AUTO_CALIB_DURATION_MS);
-        resetSlider('正面合わせ中…');
-        renderCalibOverlay('sampling', progress);
+        resetSlider(`正面合わせ中…（あと${Math.max(0.1, remaining / 1000).toFixed(1)}秒）`);
+        renderCalibOverlay('sampling', progress, remaining);
 
         if (elapsed >= AUTO_CALIB_DURATION_MS && calibSamplesX.length >= 3) {
           gazeBaselineX = trimmedMean(calibSamplesX);
@@ -1972,7 +2193,7 @@
           smoothedY = 0;
           lastDwellTime = now;
           autoCalibState = 'done';
-          renderCalibOverlay('done', 1);
+          renderCalibOverlay('done', 1, 0);
           playTone(587.33, 880, 0.22, 0.2);
         } else {
           return;
@@ -2074,6 +2295,7 @@
 
         if (!faceLandmarker) {
           resetSlider('AIモデルを読み込み中…');
+          calibCountdownText.textContent = 'AIモデルを読み込み中…';
         }
 
         const modelOk = await modelPromise;
@@ -2129,16 +2351,19 @@
       }
       webcam.srcObject = null;
       calibOverlay.classList.remove('visible');
-      resetCardVisuals();
-      clearAllDwell();
+      if (!isResultHeld) {
+        resetCardVisuals();
+        clearAllDwell();
+      }
       setGazeModeUI('off', '顔を探しています…');
     }
 
     // --- 写真撮影・画像ファイル追加モード ---
     async function openPhotoSetup() {
       unlockAudio();
+      hideResultPanel();
       stopGazeMode();
-      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.0)';
+      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.1)';
       setScreen('photo');
       renderPhotoTray();
 
@@ -2362,8 +2587,15 @@
 
     btnRecalib.addEventListener('click', () => {
       unlockAudio();
-      resetCalibration(true);
+      if (isResultHeld) {
+        resetSelection();
+      } else {
+        resetCalibration(true);
+      }
     });
+
+    btnHeaderReset.addEventListener('click', resetSelection);
+    btnResetSelection.addEventListener('click', resetSelection);
 
     toggleGauge.addEventListener('change', (e) => {
       document.body.classList.toggle('hide-gauge', !e.target.checked);
@@ -2397,7 +2629,7 @@
         if (currentScreen === 'play' && isRadialLayout()) {
           positionRadialPlates();
         }
-        if (gazeMode === 'active') {
+        if (gazeMode === 'active' && !isResultHeld) {
           resetCalibration(false);
         }
       }, 250);

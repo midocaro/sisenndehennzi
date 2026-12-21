@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>視線で返事アプリ v4.3</title>
+  <title>視線で返事アプリ v4.4</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -1263,7 +1263,7 @@
   <header>
     <div class="header-left">
       <button type="button" id="btn-home">◀ ホーム</button>
-      <div id="header-title">👀 視線で返事アプリ v4.3</div>
+      <div id="header-title">👀 視線で返事アプリ v4.4</div>
     </div>
     <div class="play-controls">
       <button type="button" class="ctrl-btn" id="btn-header-reset">🔄 リセット</button>
@@ -1279,7 +1279,7 @@
   <!-- 1. ホーム画面（5モード） -->
   <section id="home-screen" class="screen">
     <div class="home-heading">
-      <h1>視線で返事アプリ v4.3</h1>
+      <h1>視線で返事アプリ v4.4</h1>
       <p>モードをえらんでね（ホームにもどるとカメラは切れます）</p>
     </div>
     <div class="home-grid">
@@ -1863,7 +1863,7 @@
 
       const voice = loadJapaneseVoice();
       playTone(523.25, 659.25, 0.1, 0.12);
-      speak('最初はグー、じゃんけん', { immediate: true, rate: 1.0 });
+      speak('最初はグー、じゃんけん、グー', { immediate: true, rate: 1.0 });
 
       voiceTestNote.textContent = voice
         ? `再生中（音声: ${voice.name}）※無音なら音量・消音スイッチを確認`
@@ -1933,7 +1933,7 @@
         btnVoiceTest.style.display = 'none';
         voiceTestNote.classList.remove('visible');
         jankenChantBox.classList.add('visible');
-        jankenChantText.textContent = 'ポン！';
+        jankenChantText.textContent = 'グー・チョキ・パー！';
         jankenChantSub.textContent = 'だす手をタップしてね';
       } else {
         jankenCenterPanel.classList.remove('visible');
@@ -1961,7 +1961,7 @@
       stopOutCamera();
       jankenCenterPanel.classList.remove('visible');
       targetsContainer.innerHTML = '';
-      headerTitle.textContent = '👀 視線で返事アプリ v4.3';
+      headerTitle.textContent = '👀 視線で返事アプリ v4.4';
       setScreen('home');
     }
 
@@ -1981,14 +1981,14 @@
       }
 
       const meta = {
-        yesno: '💬 はい・いいえ (v4.3)',
-        ox: '⭕ 〇・× (v4.3)',
-        'janken-live': '🔊 じゃんけん・音声あり (v4.3)',
-        'janken-silent': '🤫 じゃんけん・音声なし (v4.3)',
-        photo: '📷 しゃしん選択 (v4.3)'
+        yesno: '💬 はい・いいえ (v4.4)',
+        ox: '⭕ 〇・× (v4.4)',
+        'janken-live': '🔊 じゃんけん・音声あり (v4.4)',
+        'janken-silent': '🤫 じゃんけん・音声なし (v4.4)',
+        photo: '📷 しゃしん選択 (v4.4)'
       };
 
-      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.3';
+      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.4';
       setScreen('play');
       renderTargets();
       updateJankenCenterUI();
@@ -2400,7 +2400,7 @@
       if (statusMessage) resetSlider(statusMessage);
     }
 
-    // --- リアルタイムじゃんけん（最初はグー → じゃんけん → ポン！） ---
+    // --- リアルタイムじゃんけん（最初はグー → じゃんけん → グー／チョキ／パー） ---
     async function startLiveJankenCountdown({ syncFromGesture = false } = {}) {
       // 既存のタイマーのみ停止（不要な double cancel を防ぐ）
       liveSeqId += 1;
@@ -2451,9 +2451,9 @@
       });
       if (!ok2 || currentScreen !== 'play' || !isLiveJanken()) return;
 
-      // ポン！で確定判定
+      // 確定判定（「ポン！」は言わず、決まった手「グー・チョキ・パー」を読み上げる）
       if (reservedZone) {
-        confirmZone(reservedZone, { speakPrefix: 'ポン！', note: '（予約で確定）' });
+        confirmZone(reservedZone, { speakPrefix: '', note: '（予約で確定）' });
         return;
       }
 
@@ -2461,7 +2461,7 @@
         const picked = pickMostViewedZone();
         if (picked.zone) {
           confirmZone(picked.zone, {
-            speakPrefix: 'ポン！',
+            speakPrefix: '',
             note: picked.isRandomFallback
               ? '（正面のまま→ランダム決定）'
               : `（最多 ${(picked.ms / 1000).toFixed(1)}秒）`
@@ -2473,7 +2473,6 @@
       jankenPhase = 'await-touch';
       updateJankenCenterUI();
       playTone(783.99, 1046.5, 0.18, 0.16);
-      speak('ポン！');
     }
 
     function pickMostViewedZone() {
@@ -3191,7 +3190,7 @@
       unlockAudio();
       hideResultPanel();
       stopGazeMode();
-      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.3)';
+      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.4)';
       setScreen('photo');
       renderPhotoTray();
 

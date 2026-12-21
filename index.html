@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>視線で返事アプリ v4.4</title>
+  <title>視線で返事アプリ v4.5</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -1263,7 +1263,7 @@
   <header>
     <div class="header-left">
       <button type="button" id="btn-home">◀ ホーム</button>
-      <div id="header-title">👀 視線で返事アプリ v4.4</div>
+      <div id="header-title">👀 視線で返事アプリ v4.5</div>
     </div>
     <div class="play-controls">
       <button type="button" class="ctrl-btn" id="btn-header-reset">🔄 リセット</button>
@@ -1279,7 +1279,7 @@
   <!-- 1. ホーム画面（5モード） -->
   <section id="home-screen" class="screen">
     <div class="home-heading">
-      <h1>視線で返事アプリ v4.4</h1>
+      <h1>視線で返事アプリ v4.5</h1>
       <p>モードをえらんでね（ホームにもどるとカメラは切れます）</p>
     </div>
     <div class="home-grid">
@@ -1409,6 +1409,10 @@
     const GAZE_DURATION_MS = 1400;       // 累計1.4秒で確定
     const TOUCH_COOLDOWN_MS = 800;
     const MAX_PHOTOS = 10;
+    const LIVE_CHANT_RATE = 1.05;
+    const LIVE_CHANT_PITCH = 1.06;
+    const LIVE_CHANT_FALLBACK_MS = 1850;
+    const LIVE_CHANT_MAX_MS = 3000;
 
     // 固定じゃんけん配置（0°=真上, 120°=右下, 240°=左下）
     const FIXED_JANKEN_HANDS = [
@@ -1726,12 +1730,17 @@
       return uttr;
     }
 
-    function speak(text, { rate = 1.0, pitch = 1.08, immediate = false } = {}) {
+    function speak(text, { rate = 1.0, pitch = 1.08, immediate = false, skipCancel = false } = {}) {
       if (isSilentJanken()) return;
       try {
         if (!text || !('speechSynthesis' in window)) return;
         const synth = window.speechSynthesis;
-        const wasBusy = cancelSpeechIfBusy();
+        let wasBusy = false;
+        if (skipCancel) {
+          clearPendingSpeak();
+        } else {
+          wasBusy = cancelSpeechIfBusy();
+        }
 
         const doSpeak = () => {
           pendingSpeakTimer = null;
@@ -1760,88 +1769,7 @@
       } catch (e) {}
     }
 
-    // 発話完了＋最小／最大タイマー併用（cancel→即speakを回避）
-    function speakStep(text, { minMs, maxMs, rate = 1.0, seqId, syncDirect = false }) {
-      return new Promise((resolve) => {
-        if (seqId !== liveSeqId || isSilentJanken()) {
-          resolve(false);
-          return;
-        }
-        let settled = false;
-        let speechFinished = false;
-        let minPassed = false;
 
-        const finish = (ok) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(minTimer);
-          clearTimeout(maxTimer);
-          resolve(ok && seqId === liveSeqId);
-        };
-
-        const maybeDone = () => {
-          if (seqId !== liveSeqId) {
-            finish(false);
-            return;
-          }
-          if (speechFinished && minPassed) finish(true);
-        };
-
-        const minTimer = setTimeout(() => {
-          minPassed = true;
-          maybeDone();
-        }, minMs);
-
-        const maxTimer = setTimeout(() => {
-          finish(true);
-        }, maxMs);
-
-        chantTimers.push(minTimer, maxTimer);
-
-        if (!('speechSynthesis' in window)) {
-          speechFinished = true;
-          return;
-        }
-
-        const synth = window.speechSynthesis;
-        const wasBusy = cancelSpeechIfBusy();
-
-        const startUtter = () => {
-          pendingSpeakTimer = null;
-          if (seqId !== liveSeqId) {
-            finish(false);
-            return;
-          }
-          try {
-            if (synth.paused) synth.resume();
-            const uttr = createUtterance(text, rate, 1.06);
-            uttr.onend = () => {
-              if (activeUtterance === uttr) activeUtterance = null;
-              speechFinished = true;
-              maybeDone();
-            };
-            uttr.onerror = () => {
-              if (activeUtterance === uttr) activeUtterance = null;
-              speechFinished = true;
-              maybeDone();
-            };
-            activeUtterance = uttr;
-            speechUnlocked = true;
-            synth.speak(uttr);
-          } catch (e) {
-            speechFinished = true;
-            maybeDone();
-          }
-        };
-
-        if (wasBusy && !syncDirect) {
-          pendingSpeakTimer = setTimeout(startUtter, 60);
-          chantTimers.push(pendingSpeakTimer);
-        } else {
-          startUtter();
-        }
-      });
-    }
 
     function cancelChantSequence() {
       liveSeqId += 1;
@@ -1863,7 +1791,7 @@
 
       const voice = loadJapaneseVoice();
       playTone(523.25, 659.25, 0.1, 0.12);
-      speak('最初はグー、じゃんけん、グー', { immediate: true, rate: 1.0 });
+      speak('最初はグー、じゃんけん、グー', { immediate: true, rate: LIVE_CHANT_RATE, pitch: LIVE_CHANT_PITCH });
 
       voiceTestNote.textContent = voice
         ? `再生中（音声: ${voice.name}）※無音なら音量・消音スイッチを確認`
@@ -1961,7 +1889,7 @@
       stopOutCamera();
       jankenCenterPanel.classList.remove('visible');
       targetsContainer.innerHTML = '';
-      headerTitle.textContent = '👀 視線で返事アプリ v4.4';
+      headerTitle.textContent = '👀 視線で返事アプリ v4.5';
       setScreen('home');
     }
 
@@ -1981,14 +1909,14 @@
       }
 
       const meta = {
-        yesno: '💬 はい・いいえ (v4.4)',
-        ox: '⭕ 〇・× (v4.4)',
-        'janken-live': '🔊 じゃんけん・音声あり (v4.4)',
-        'janken-silent': '🤫 じゃんけん・音声なし (v4.4)',
-        photo: '📷 しゃしん選択 (v4.4)'
+        yesno: '💬 はい・いいえ (v4.5)',
+        ox: '⭕ 〇・× (v4.5)',
+        'janken-live': '🔊 じゃんけん・音声あり (v4.5)',
+        'janken-silent': '🤫 じゃんけん・音声なし (v4.5)',
+        photo: '📷 しゃしん選択 (v4.5)'
       };
 
-      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.4';
+      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.5';
       setScreen('play');
       renderTargets();
       updateJankenCenterUI();
@@ -2086,7 +2014,7 @@
 
       if (isLiveJanken()) {
         if (jankenPhase === 'await-touch') {
-          confirmZone(zone, { speakPrefix: '', note: '' });
+          confirmZone(zone, { speakPrefix: '', note: '', crispTone: true, speakFirst: true, rate: LIVE_CHANT_RATE, pitch: LIVE_CHANT_PITCH });
           return;
         }
         if (jankenPhase === 'idle' || jankenPhase === 'calibrating' || jankenPhase === 'countdown') {
@@ -2400,79 +2328,135 @@
       if (statusMessage) resetSlider(statusMessage);
     }
 
-    // --- リアルタイムじゃんけん（最初はグー → じゃんけん → グー／チョキ／パー） ---
-    async function startLiveJankenCountdown({ syncFromGesture = false } = {}) {
-      // 既存のタイマーのみ停止（不要な double cancel を防ぐ）
+    // --- リアルタイムじゃんけん（「最初はグー、じゃんけん」→間髪入れずにグー／チョキ／パー） ---
+    function startLiveJankenCountdown({ syncFromGesture = false } = {}) {
       liveSeqId += 1;
       chantTimers.forEach((id) => clearTimeout(id));
       chantTimers = [];
       clearPendingSpeak();
 
       const mySeq = liveSeqId;
+      let finished = false;
+      const chantStartMs = performance.now();
+
       jankenPhase = 'countdown';
       clearAllDwell();
       resetCardVisuals();
       updateReservedUI();
       updateJankenCenterUI();
 
-      // 最初はグー
+      // 最初はグー（画面表示＆控えめなリズム音）
       jankenChantText.textContent = '最初は グー！';
       jankenChantSub.textContent = gazeMode === 'active'
         ? 'だしたい手をたくさん見てね'
         : 'だしたい手をタップしてもOK';
       if (gazeMode === 'active') resetSlider('計測中：最初はグー！');
+      playTone(523.25, 523.25, 0.08, 0.09);
 
-      // 声と重なりにくい控えめなリズム音
-      playTone(523.25, 523.25, 0.09, 0.1);
+      // 単一発話の途中で表示だけを「じゃんけん…」へ切り替え
+      const visualCueTimer = setTimeout(() => {
+        if (finished || mySeq !== liveSeqId || currentScreen !== 'play' || !isLiveJanken()) return;
+        jankenChantText.textContent = 'じゃんけん…';
+        jankenChantSub.textContent = gazeMode === 'active'
+          ? '一番長く見た手が出ます！'
+          : '先押しで手を選べます';
+        if (gazeMode === 'active') resetSlider('計測中：じゃんけん…');
+        playTone(659.25, 659.25, 0.08, 0.09);
+      }, 920);
+      chantTimers.push(visualCueTimer);
 
-      const ok1 = await speakStep('最初はグー', {
-        minMs: 1200,
-        maxMs: 1850,
-        rate: 1.0,
-        seqId: mySeq,
-        syncDirect: syncFromGesture
-      });
-      if (!ok1 || currentScreen !== 'play' || !isLiveJanken()) return;
+      // 発話終了と同時に、待機・キャンセル・microtaskを挟まず即座に手を確定＆発話
+      const finishLiveChant = (fromFallback) => {
+        if (finished || mySeq !== liveSeqId || currentScreen !== 'play' || !isLiveJanken()) return;
+        finished = true;
+        chantTimers.forEach((id) => clearTimeout(id));
+        chantTimers = [];
 
-      // じゃんけん…
-      jankenChantText.textContent = 'じゃんけん…';
-      jankenChantSub.textContent = gazeMode === 'active'
-        ? '一番長く見た手が出ます！'
-        : '先押しで手を選べます';
-      if (gazeMode === 'active') resetSlider('計測中：じゃんけん…');
+        const handOpts = {
+          speakPrefix: '',
+          skipCancel: !fromFallback,
+          speakFirst: true,
+          crispTone: true,
+          rate: LIVE_CHANT_RATE,
+          pitch: LIVE_CHANT_PITCH
+        };
 
-      playTone(659.25, 659.25, 0.09, 0.1);
+        if (reservedZone) {
+          confirmZone(reservedZone, { ...handOpts, note: '（予約で確定）' });
+          return;
+        }
 
-      const ok2 = await speakStep('じゃんけん', {
-        minMs: 1400,
-        maxMs: 2150,
-        rate: 0.96,
-        seqId: mySeq
-      });
-      if (!ok2 || currentScreen !== 'play' || !isLiveJanken()) return;
+        if (gazeMode === 'active') {
+          const picked = pickMostViewedZone();
+          if (picked.zone) {
+            confirmZone(picked.zone, {
+              ...handOpts,
+              note: picked.isRandomFallback
+                ? '（正面のまま→ランダム決定）'
+                : `（最多 ${(picked.ms / 1000).toFixed(1)}秒）`
+            });
+            return;
+          }
+        }
 
-      // 確定判定（「ポン！」は言わず、決まった手「グー・チョキ・パー」を読み上げる）
-      if (reservedZone) {
-        confirmZone(reservedZone, { speakPrefix: '', note: '（予約で確定）' });
+        jankenPhase = 'await-touch';
+        updateJankenCenterUI();
+        playTone(783.99, 1046.5, 0.14, 0.13);
+      };
+
+      const maxTimer = setTimeout(() => finishLiveChant(true), LIVE_CHANT_MAX_MS);
+      chantTimers.push(maxTimer);
+
+      if (!('speechSynthesis' in window)) {
+        const noSpeechTimer = setTimeout(() => finishLiveChant(true), LIVE_CHANT_FALLBACK_MS);
+        chantTimers.push(noSpeechTimer);
         return;
       }
 
-      if (gazeMode === 'active') {
-        const picked = pickMostViewedZone();
-        if (picked.zone) {
-          confirmZone(picked.zone, {
-            speakPrefix: '',
-            note: picked.isRandomFallback
-              ? '（正面のまま→ランダム決定）'
-              : `（最多 ${(picked.ms / 1000).toFixed(1)}秒）`
-          });
-          return;
-        }
-      }
+      const synth = window.speechSynthesis;
+      const wasBusy = cancelSpeechIfBusy();
 
-      jankenPhase = 'await-touch';
-      updateJankenCenterUI();
-      playTone(783.99, 1046.5, 0.18, 0.16);
+      const startSingleChant = () => {
+        pendingSpeakTimer = null;
+        if (finished || mySeq !== liveSeqId || currentScreen !== 'play' || !isLiveJanken()) return;
+        try {
+          if (synth.paused) synth.resume();
+          const uttr = createUtterance('最初はグー、じゃんけん', LIVE_CHANT_RATE, LIVE_CHANT_PITCH);
+          uttr.onend = () => {
+            if (activeUtterance === uttr) activeUtterance = null;
+            const elapsed = performance.now() - chantStartMs;
+            if (elapsed < 250) {
+              // 音声が極端に早く終了した異常時は、視線計測時間を確保してフォールバック
+              const rem = Math.max(0, LIVE_CHANT_FALLBACK_MS - elapsed);
+              const t = setTimeout(() => finishLiveChant(true), rem);
+              chantTimers.push(t);
+              return;
+            }
+            finishLiveChant(false);
+          };
+          uttr.onerror = () => {
+            if (activeUtterance === uttr) activeUtterance = null;
+            const elapsed = performance.now() - chantStartMs;
+            const rem = Math.max(0, LIVE_CHANT_FALLBACK_MS - elapsed);
+            const t = setTimeout(() => finishLiveChant(true), rem);
+            chantTimers.push(t);
+          };
+          activeUtterance = uttr;
+          speechUnlocked = true;
+          synth.speak(uttr);
+        } catch (e) {
+          const rem = Math.max(0, LIVE_CHANT_FALLBACK_MS - (performance.now() - chantStartMs));
+          const t = setTimeout(() => finishLiveChant(true), rem);
+          chantTimers.push(t);
+        }
+      };
+
+      if (wasBusy && !syncFromGesture) {
+        pendingSpeakTimer = setTimeout(startSingleChant, 60);
+        chantTimers.push(pendingSpeakTimer);
+      } else {
+        startSingleChant();
+      }
     }
 
     function pickMostViewedZone() {
@@ -2535,6 +2519,18 @@
       chantTimers = [];
       clearPendingSpeak();
 
+      // リアルタイムじゃんけんではDOM更新より先に即座に手を読み上げて間を最小化
+      const canSpeakHand = !isSilentJanken() && currentMode !== 'photo' && Boolean(target.dataset.speech);
+      if (opts.speakFirst && canSpeakHand) {
+        const prefix = opts.speakPrefix || '';
+        speak(`${prefix}${target.dataset.speech}`, {
+          rate: opts.rate || LIVE_CHANT_RATE,
+          pitch: opts.pitch || LIVE_CHANT_PITCH,
+          immediate: true,
+          skipCancel: Boolean(opts.skipCancel)
+        });
+      }
+
       isResultHeld = true;
       jankenPhase = 'done';
       reservedZone = null;
@@ -2573,12 +2569,23 @@
       }
 
       if (!isSilentJanken()) {
-        playTone(523.25, 1046.5, 0.42, 0.3);
-        if (currentMode !== 'photo' && target.dataset.speech) {
-          const prefix = opts.speakPrefix || '';
-          speak(`${prefix}${target.dataset.speech}`);
+        if (opts.crispTone) {
+          // 読み上げ音声と重なりにくい短いアクセント音
+          playTone(783.99, 1046.5, 0.09, 0.11);
         } else {
-          cancelSpeech();
+          playTone(523.25, 1046.5, 0.42, 0.3);
+        }
+        if (!opts.speakFirst) {
+          if (canSpeakHand) {
+            const prefix = opts.speakPrefix || '';
+            speak(`${prefix}${target.dataset.speech}`, {
+              rate: opts.rate || 1.0,
+              pitch: opts.pitch || 1.08,
+              skipCancel: Boolean(opts.skipCancel)
+            });
+          } else {
+            cancelSpeech();
+          }
         }
       }
     }
@@ -2984,12 +2991,11 @@
           lastDwellTime = now;
           autoCalibState = 'done';
           renderCalibOverlay('done', 1, 0);
-          playTone(587.33, 880, 0.18, 0.16);
-
           if (isLiveJanken() && jankenPhase === 'calibrating') {
             startLiveJankenCountdown({ syncFromGesture: false });
             return;
           }
+          playTone(587.33, 880, 0.18, 0.16);
           if (isSilentJanken() && jankenPhase === 'calibrating') {
             jankenPhase = 'selecting';
             updateJankenCenterUI();
@@ -3190,7 +3196,7 @@
       unlockAudio();
       hideResultPanel();
       stopGazeMode();
-      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.4)';
+      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.5)';
       setScreen('photo');
       renderPhotoTray();
 

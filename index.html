@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>視線で返事アプリ v4.1</title>
+  <title>視線で返事アプリ v4.2</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -19,6 +19,7 @@
       --no-color: #ef4444;
       --maru-color: #ef4444;
       --batsu-color: #3b82f6;
+      --purple: #a78bfa;
     }
 
     * {
@@ -204,61 +205,76 @@
       flex-direction: column;
     }
 
-    /* 1. ホーム画面 */
+    /* 1. ホーム画面（5ボタン構成） */
     #home-screen {
       align-items: center;
       justify-content: center;
-      padding: clamp(16px, 3dvw, 32px);
-      gap: clamp(16px, 3dvh, 28px);
+      padding: clamp(12px, 2.4dvh, 28px) clamp(14px, 3dvw, 32px);
+      gap: clamp(12px, 2.2dvh, 24px);
     }
 
     .home-heading {
       text-align: center;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
 
     .home-heading h1 {
-      font-size: clamp(24px, 4dvw, 40px);
+      font-size: clamp(22px, 3.8dvw, 38px);
       font-weight: 900;
       color: var(--accent);
       letter-spacing: 0.04em;
     }
 
     .home-heading p {
-      font-size: clamp(13px, 1.6dvw, 16px);
+      font-size: clamp(12px, 1.5dvw, 15px);
       color: var(--muted);
     }
 
     .home-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(12px, 2dvw, 22px);
-      width: min(740px, 94%);
+      gap: clamp(10px, 1.8dvh, 18px) clamp(12px, 2dvw, 22px);
+      width: min(760px, 94%);
       flex: 0 1 auto;
     }
 
     .mode-btn {
       background: var(--surface);
       border: 3px solid var(--border);
-      border-radius: clamp(16px, 2.2dvw, 24px);
+      border-radius: clamp(14px, 2dvw, 22px);
       color: var(--text);
-      padding: clamp(20px, 4.2dvh, 38px) 16px;
+      padding: clamp(14px, 2.8dvh, 28px) 14px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: clamp(6px, 1.2dvh, 12px);
+      gap: clamp(4px, 0.9dvh, 9px);
       font-family: inherit;
       transition: transform 0.14s ease-out, border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .mode-btn.span-2 {
+      grid-column: span 2;
+      padding: clamp(12px, 2.2dvh, 22px) 16px;
+      flex-direction: row;
+      gap: clamp(10px, 1.8dvw, 18px);
+    }
+
+    .mode-btn.span-2 .mode-text-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      text-align: left;
     }
 
     .mode-btn:hover {
       border-color: var(--accent);
       transform: translateY(-2px);
-      box-shadow: 0 10px 28px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.22);
     }
 
     .mode-btn:active {
@@ -266,17 +282,18 @@
     }
 
     .mode-icon {
-      font-size: clamp(30px, 4.8dvw, 48px);
-      line-height: 1.1;
+      font-size: clamp(26px, 4.2dvw, 42px);
+      line-height: 1.05;
     }
 
     .mode-name {
-      font-size: clamp(19px, 2.7dvw, 28px);
+      font-size: clamp(16px, 2.3dvw, 24px);
       font-weight: 800;
+      line-height: 1.2;
     }
 
     .mode-desc {
-      font-size: clamp(11px, 1.4dvw, 14px);
+      font-size: clamp(11px, 1.3dvw, 13px);
       color: var(--muted);
       font-weight: 600;
     }
@@ -304,7 +321,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      width: min(340px, 50dvw);
+      width: min(340px, 46dvw);
     }
 
     .slider-arrow {
@@ -385,7 +402,7 @@
       font-size: 13px;
       font-weight: 700;
       color: #cbd5e1;
-      min-width: 158px;
+      min-width: 185px;
       text-align: left;
       white-space: nowrap;
     }
@@ -448,6 +465,10 @@
 
     .radial-sector-fill.focused {
       fill: rgba(56, 189, 248, 0.14);
+    }
+
+    .radial-sector-fill.reserved {
+      fill: rgba(167, 139, 250, 0.14);
     }
 
     .radial-sector-fill.triggered {
@@ -519,8 +540,16 @@
       border-color: var(--accent);
     }
 
+    .target-card.reserved {
+      border-color: var(--purple);
+      border-style: dashed;
+      background: #272245;
+      box-shadow: 0 0 24px rgba(167, 139, 250, 0.45);
+    }
+
     .target-card.triggered {
       border-color: var(--highlight) !important;
+      border-style: solid !important;
       border-width: 6px;
       background: #854d0e !important;
       color: #ffffff !important;
@@ -565,11 +594,30 @@
       pointer-events: none;
     }
 
+    .reserved-ribbon {
+      display: none;
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      background: var(--purple);
+      color: #1e1b4b;
+      font-size: clamp(10px, 1.3dvw, 14px);
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    .target-card.reserved:not(.triggered) .reserved-ribbon {
+      display: inline-block;
+    }
+
     .selected-ribbon {
       display: none;
       position: absolute;
-      top: 8px;
-      right: 10px;
+      top: 7px;
+      right: 8px;
       background: var(--highlight);
       color: #0b1120;
       font-size: clamp(11px, 1.4dvw, 15px);
@@ -610,6 +658,114 @@
       0% { filter: brightness(1.75); }
       45% { filter: brightness(1.45); }
       100% { filter: brightness(1); }
+    }
+
+    /* じゃんけん中央スタートボタン＆掛け声パネル */
+    #janken-center-panel {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 55;
+      text-align: center;
+    }
+
+    #janken-center-panel.visible {
+      display: flex;
+    }
+
+    #btn-janken-start {
+      border: 4px solid #7dd3fc;
+      border-radius: 999px;
+      width: clamp(160px, 21dvw, 224px);
+      height: clamp(160px, 21dvw, 224px);
+      background: radial-gradient(circle at 35% 30%, #0ea5e9, #0369a1);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: clamp(24px, 3dvw, 34px);
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 10px 36px rgba(14, 165, 233, 0.45);
+      transition: transform 0.12s ease-out, filter 0.15s;
+    }
+
+    #btn-janken-start:hover {
+      filter: brightness(1.1);
+      transform: scale(1.03);
+    }
+
+    #btn-janken-start:active {
+      transform: scale(0.95);
+    }
+
+    #btn-janken-start.pulse-attn {
+      animation: startPulse 0.45s ease-out;
+    }
+
+    @keyframes startPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.8); }
+      50% { transform: scale(1.09); box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); }
+      100% { transform: scale(1); box-shadow: 0 10px 36px rgba(14, 165, 233, 0.45); }
+    }
+
+    .start-sub {
+      font-size: clamp(12px, 1.4dvw, 15px);
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+
+    #janken-center-note {
+      font-size: clamp(12px, 1.5dvw, 15px);
+      font-weight: 700;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid #334155;
+      border-radius: 999px;
+      padding: 5px 14px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    #janken-chant-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 18px 28px;
+      min-width: clamp(200px, 26dvw, 310px);
+      border-radius: 22px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 3px solid var(--highlight);
+      box-shadow: 0 10px 38px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    #janken-chant-box.visible {
+      display: flex;
+    }
+
+    #janken-chant-text {
+      font-size: clamp(24px, 3.6dvw, 40px);
+      font-weight: 900;
+      color: var(--highlight);
+      letter-spacing: 0.04em;
+    }
+
+    #janken-chant-sub {
+      font-size: clamp(12px, 1.5dvw, 15px);
+      font-weight: 700;
+      color: #e2e8f0;
     }
 
     /* 選択確定後の保持＆リセットパネル（中央の余白に表示） */
@@ -719,7 +875,6 @@
       mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
     }
 
-    /* 中央の正面合わせポインタ（照準＋ドット） */
     .calib-pointer {
       position: relative;
       width: 66px;
@@ -869,7 +1024,7 @@
     }
 
     .action-file {
-      background: #a78bfa;
+      background: var(--purple);
       color: #1e1b4b;
     }
 
@@ -1010,6 +1165,12 @@
         padding: 10px 14px;
       }
 
+      #btn-janken-start {
+        width: 142px;
+        height: 142px;
+        font-size: 22px;
+      }
+
       .calib-ring-box {
         width: 168px;
         height: 168px;
@@ -1059,7 +1220,7 @@
       }
 
       #gaze-status-text {
-        min-width: 118px;
+        min-width: 130px;
         font-size: 12px;
       }
     }
@@ -1069,7 +1230,7 @@
   <header>
     <div class="header-left">
       <button type="button" id="btn-home">◀ ホーム</button>
-      <div id="header-title">👀 視線で返事アプリ v4.1</div>
+      <div id="header-title">👀 視線で返事アプリ v4.2</div>
     </div>
     <div class="play-controls">
       <button type="button" class="ctrl-btn" id="btn-header-reset">🔄 リセット</button>
@@ -1082,10 +1243,10 @@
     </div>
   </header>
 
-  <!-- 1. ホーム画面 -->
+  <!-- 1. ホーム画面（5モード） -->
   <section id="home-screen" class="screen">
     <div class="home-heading">
-      <h1>視線で返事アプリ v4.1</h1>
+      <h1>視線で返事アプリ v4.2</h1>
       <p>モードをえらんでね（ホームにもどるとカメラは切れます）</p>
     </div>
     <div class="home-grid">
@@ -1099,15 +1260,22 @@
         <span class="mode-name">〇・×</span>
         <span class="mode-desc">左右の端・ランダム</span>
       </button>
-      <button type="button" class="mode-btn" id="open-janken">
-        <span class="mode-icon">✊</span>
-        <span class="mode-name">じゃんけん</span>
-        <span class="mode-desc">放射状3分割・端配置</span>
+      <button type="button" class="mode-btn" id="open-janken-live">
+        <span class="mode-icon">🔊</span>
+        <span class="mode-name">じゃんけん（音声あり）</span>
+        <span class="mode-desc">リアルタイム対戦・位置固定</span>
       </button>
-      <button type="button" class="mode-btn" id="open-photo">
+      <button type="button" class="mode-btn" id="open-janken-silent">
+        <span class="mode-icon">🤫</span>
+        <span class="mode-name">じゃんけん（音声なし）</span>
+        <span class="mode-desc">打ち合わせ・完全無音・位置固定</span>
+      </button>
+      <button type="button" class="mode-btn span-2" id="open-photo">
         <span class="mode-icon">📷</span>
-        <span class="mode-name">カメラ・画像で追加</span>
-        <span class="mode-desc">2〜10枚 撮影・ファイル選択</span>
+        <div class="mode-text-group">
+          <span class="mode-name">カメラ・画像で追加</span>
+          <span class="mode-desc">2〜10枚 撮影・ファイルから選択（放射状配置）</span>
+        </div>
       </button>
     </div>
   </section>
@@ -1131,6 +1299,19 @@
 
     <div id="play-stage">
       <div id="targets-container"></div>
+
+      <!-- じゃんけん中央スタートボタン＆リアルタイム掛け声パネル -->
+      <div id="janken-center-panel">
+        <button type="button" id="btn-janken-start">
+          <span>▶ スタート</span>
+          <span class="start-sub" id="start-btn-sub">タップして開始</span>
+        </button>
+        <div id="janken-center-note">手をさきにえらんで予約もできます</div>
+        <div id="janken-chant-box">
+          <div id="janken-chant-text">最初はグー！</div>
+          <div id="janken-chant-sub">だしたい手を見てね</div>
+        </div>
+      </div>
 
       <!-- 中央正面合わせポインタ（2秒後に開始） -->
       <div id="calib-focus-overlay">
@@ -1190,9 +1371,16 @@
     const GAZE_SLIDER_FULL_SCALE = 0.30;
     const AUTO_CALIB_DURATION_MS = 2000; // 2秒間正面合わせを行ってから開始
     const FACE_LOST_RECALIB_MS = 800;
-    const GAZE_DURATION_MS = 1400;       // 累計1.4秒で確定
+    const GAZE_DURATION_MS = 1400;       // 累計1.4秒で確定（リアルタイム時のバー基準も兼ねる）
     const TOUCH_COOLDOWN_MS = 800;
     const MAX_PHOTOS = 10;
+
+    // 固定じゃんけん配置（0°=真上, 120°=右下, 240°=左下）
+    const FIXED_JANKEN_HANDS = [
+      { label: '✊ グー', displayName: '✊ グー', speech: 'グー', color: '#ef4444', statusLabel: 'グー' },
+      { label: '✋ パー', displayName: '✋ パー', speech: 'パー', color: '#38bdf8', statusLabel: 'パー' },
+      { label: '✌ チョキ', displayName: '✌ チョキ', speech: 'チョキ', color: '#eab308', statusLabel: 'チョキ' }
+    ];
 
     // DOM参照
     const btnHome = document.getElementById('btn-home');
@@ -1204,7 +1392,8 @@
 
     const openYesNoBtn = document.getElementById('open-yesno');
     const openOxBtn = document.getElementById('open-ox');
-    const openJankenBtn = document.getElementById('open-janken');
+    const openJankenLiveBtn = document.getElementById('open-janken-live');
+    const openJankenSilentBtn = document.getElementById('open-janken-silent');
     const openPhotoBtn = document.getElementById('open-photo');
 
     const sliderArrowLeft = document.getElementById('slider-arrow-left');
@@ -1213,6 +1402,14 @@
     const sliderDot = document.getElementById('slider-dot');
     const gazeStatusText = document.getElementById('gaze-status-text');
     const targetsContainer = document.getElementById('targets-container');
+
+    const jankenCenterPanel = document.getElementById('janken-center-panel');
+    const btnJankenStart = document.getElementById('btn-janken-start');
+    const startBtnSub = document.getElementById('start-btn-sub');
+    const jankenCenterNote = document.getElementById('janken-center-note');
+    const jankenChantBox = document.getElementById('janken-chant-box');
+    const jankenChantText = document.getElementById('janken-chant-text');
+    const jankenChantSub = document.getElementById('janken-chant-sub');
 
     const calibOverlay = document.getElementById('calib-focus-overlay');
     const calibProgressRing = document.getElementById('calib-progress-ring');
@@ -1239,10 +1436,17 @@
 
     // アプリ状態
     let currentScreen = 'home'; // 'home' | 'play' | 'photo'
-    let currentMode = null;     // 'yesno' | 'ox' | 'janken' | 'photo'
+    let currentMode = null;     // 'yesno' | 'ox' | 'janken-live' | 'janken-silent' | 'photo'
     let photos = [];            // DataURL配列（最大10枚）
     let outStream = null;
     let outSessionId = 0;
+
+    // じゃんけん専用状態
+    // 'idle' | 'calibrating' | 'countdown' | 'await-touch' | 'selecting' | 'done'
+    let jankenPhase = 'idle';
+    let reservedZone = null;    // タッチ先押し予約（janken-live用）
+    let liveSeqId = 0;          // 発話タイマー・onendの競合防止トークン
+    let chantTimers = [];
 
     // 放射状レイアウトのセクター定義（3択以上のとき使用）
     let radialSectors = [];     // [{ zone, centerDeg, startDeg, endDeg, label }]
@@ -1277,7 +1481,7 @@
     // 累計注視・確定保持制御
     let dwellAccum = new Map();
     let lastDwellTime = 0;
-    let isResultHeld = false; // 確定後、リセットボタンが押されるまで保持
+    let isResultHeld = false;
     let cooldownUntil = 0;
 
     // --- ユーティリティ ---
@@ -1320,14 +1524,27 @@
       return currentMode === 'yesno' || currentMode === 'ox' || (currentMode === 'photo' && photos.length === 2);
     }
 
-    function isRadialLayout() {
-      return currentMode === 'janken' || (currentMode === 'photo' && photos.length >= 3);
+    function isJankenMode() {
+      return currentMode === 'janken-live' || currentMode === 'janken-silent';
     }
 
-    // --- Web Audio API（安全ラップ） ---
+    function isLiveJanken() {
+      return currentMode === 'janken-live';
+    }
+
+    function isSilentJanken() {
+      return currentMode === 'janken-silent';
+    }
+
+    function isRadialLayout() {
+      return isJankenMode() || (currentMode === 'photo' && photos.length >= 3);
+    }
+
+    // --- Web Audio API（完全無音モード対応・安全ラップ） ---
     let audioCtx = null;
 
     function unlockAudio() {
+      if (isSilentJanken()) return;
       try {
         if (!audioCtx) {
           const Ctor = window.AudioContext || window.webkitAudioContext;
@@ -1340,6 +1557,7 @@
     }
 
     function playTone(freqStart, freqEnd, durationSec, volume = 0.22) {
+      if (isSilentJanken()) return;
       try {
         unlockAudio();
         if (!audioCtx) return;
@@ -1360,7 +1578,14 @@
       } catch (e) {}
     }
 
+    function cancelSpeech() {
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+    }
+
     function speak(text) {
+      if (isSilentJanken()) return;
       try {
         if (!text || !('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
@@ -1372,11 +1597,136 @@
       } catch (e) {}
     }
 
-    // --- 確定結果パネルの表示制御 ---
+    // 発話完了＋最小／最大タイマー併用（iPad Safariで止まらない進行）
+    function speakStep(text, { minMs, maxMs, rate = 1.02, seqId }) {
+      return new Promise((resolve) => {
+        if (seqId !== liveSeqId) {
+          resolve(false);
+          return;
+        }
+        let settled = false;
+        let speechFinished = false;
+        let minPassed = false;
+
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(minTimer);
+          clearTimeout(maxTimer);
+          resolve(ok && seqId === liveSeqId);
+        };
+
+        const maybeDone = () => {
+          if (seqId !== liveSeqId) {
+            finish(false);
+            return;
+          }
+          if (speechFinished && minPassed) finish(true);
+        };
+
+        const minTimer = setTimeout(() => {
+          minPassed = true;
+          maybeDone();
+        }, minMs);
+
+        const maxTimer = setTimeout(() => {
+          finish(true);
+        }, maxMs);
+
+        chantTimers.push(minTimer, maxTimer);
+
+        try {
+          if (!('speechSynthesis' in window)) {
+            speechFinished = true;
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const uttr = new SpeechSynthesisUtterance(text);
+          uttr.lang = 'ja-JP';
+          uttr.rate = rate;
+          uttr.pitch = 1.08;
+          uttr.onend = () => {
+            speechFinished = true;
+            maybeDone();
+          };
+          uttr.onerror = () => {
+            speechFinished = true;
+            maybeDone();
+          };
+          window.speechSynthesis.speak(uttr);
+        } catch (e) {
+          speechFinished = true;
+          maybeDone();
+        }
+      });
+    }
+
+    function cancelChantSequence() {
+      liveSeqId += 1;
+      chantTimers.forEach((id) => clearTimeout(id));
+      chantTimers = [];
+      cancelSpeech();
+    }
+
+    // --- 中央パネル表示制御 ---
     function hideResultPanel() {
       isResultHeld = false;
       document.body.classList.remove('result-held');
       resultResetPanel.classList.remove('visible');
+    }
+
+    function updateReservedUI() {
+      targetsContainer.querySelectorAll('.target-card').forEach((el) => {
+        el.classList.toggle('reserved', reservedZone !== null && el.dataset.zone === reservedZone);
+      });
+      targetsContainer.querySelectorAll('.radial-sector-fill').forEach((el) => {
+        el.classList.toggle('reserved', reservedZone !== null && el.dataset.zone === reservedZone);
+      });
+    }
+
+    function updateJankenCenterUI() {
+      if (!isJankenMode() || isResultHeld || currentScreen !== 'play') {
+        jankenCenterPanel.classList.remove('visible');
+        return;
+      }
+
+      if (jankenPhase === 'idle') {
+        jankenCenterPanel.classList.add('visible');
+        btnJankenStart.style.display = 'flex';
+        jankenCenterNote.style.display = 'block';
+        jankenChantBox.classList.remove('visible');
+
+        startBtnSub.textContent = gazeMode === 'active'
+          ? '正面合わせ2秒後に開始'
+          : (isLiveJanken() ? '音声ありスタート' : '無音でえらぶ');
+
+        if (isLiveJanken()) {
+          if (reservedZone) {
+            const target = targetsContainer.querySelector(`.target-card[data-zone="${reservedZone}"]`);
+            const name = target ? target.dataset.displayName : '手';
+            jankenCenterNote.textContent = `予約中：${name}（押し直しOK）`;
+          } else {
+            jankenCenterNote.textContent = '手をさきにえらんで予約もできます';
+          }
+        } else {
+          jankenCenterNote.textContent = '「スタート」を押してから手を選びます';
+        }
+      } else if (jankenPhase === 'countdown') {
+        jankenCenterPanel.classList.add('visible');
+        btnJankenStart.style.display = 'none';
+        jankenCenterNote.style.display = 'none';
+        jankenChantBox.classList.add('visible');
+      } else if (jankenPhase === 'await-touch') {
+        jankenCenterPanel.classList.add('visible');
+        btnJankenStart.style.display = 'none';
+        jankenCenterNote.style.display = 'none';
+        jankenChantBox.classList.add('visible');
+        jankenChantText.textContent = 'ポン！';
+        jankenChantSub.textContent = 'だす手をタップしてね';
+      } else {
+        // 'calibrating' や 'selecting' では中央スタートボタンを隠す（正面合わせポインタが見えるように）
+        jankenCenterPanel.classList.remove('visible');
+      }
     }
 
     // --- 画面切り替え ---
@@ -1389,33 +1739,43 @@
     }
 
     function goHome() {
+      cancelChantSequence();
       hideResultPanel();
+      reservedZone = null;
+      jankenPhase = 'idle';
       currentMode = null;
       radialSectors = [];
       stopGazeMode();
       stopOutCamera();
+      jankenCenterPanel.classList.remove('visible');
       targetsContainer.innerHTML = '';
-      headerTitle.textContent = '👀 視線で返事アプリ v4.1';
+      headerTitle.textContent = '👀 視線で返事アプリ v4.2';
       setScreen('home');
     }
 
     function openPlayMode(mode) {
-      unlockAudio();
+      cancelChantSequence();
       hideResultPanel();
+      reservedZone = null;
+      jankenPhase = 'idle';
       stopOutCamera();
       stopGazeMode();
       currentMode = mode;
 
+      if (!isSilentJanken()) unlockAudio();
+
       const meta = {
-        yesno: '💬 はい・いいえ (v4.1)',
-        ox: '⭕ 〇・× (v4.1)',
-        janken: '✊ じゃんけん (v4.1)',
-        photo: '📷 しゃしん選択 (v4.1)'
+        yesno: '💬 はい・いいえ (v4.2)',
+        ox: '⭕ 〇・× (v4.2)',
+        'janken-live': '🔊 じゃんけん・音声あり (v4.2)',
+        'janken-silent': '🤫 じゃんけん・音声なし (v4.2)',
+        photo: '📷 しゃしん選択 (v4.2)'
       };
 
-      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.1';
+      headerTitle.textContent = meta[mode] || '👀 視線で返事アプリ v4.2';
       setScreen('play');
       renderTargets();
+      updateJankenCenterUI();
     }
 
     // --- 放射状レイアウト計算（何枚でも画面の端に均等配置） ---
@@ -1500,6 +1860,46 @@
       });
     }
 
+    // --- ターゲットのクリック処理（モード別分岐） ---
+    function handleCardClick(zone) {
+      if (isResultHeld || performance.now() < cooldownUntil) return;
+      if (!isSilentJanken()) unlockAudio();
+
+      if (isLiveJanken()) {
+        if (jankenPhase === 'await-touch') {
+          // ポン！後のタッチ確定
+          confirmZone(zone, { speakPrefix: '', note: '' });
+          return;
+        }
+        if (jankenPhase === 'idle' || jankenPhase === 'calibrating' || jankenPhase === 'countdown') {
+          // スタート前・カウントダウン中の先押し予約（押し直し・同じ手で解除OK）
+          if (jankenPhase === 'idle' && reservedZone === zone) {
+            reservedZone = null;
+          } else {
+            reservedZone = zone;
+            playTone(660, 740, 0.08, 0.14);
+          }
+          updateReservedUI();
+          updateJankenCenterUI();
+        }
+        return;
+      }
+
+      if (isSilentJanken()) {
+        if (jankenPhase !== 'selecting') {
+          // 誤操作防止：スタートボタンを押すよう中央を強調
+          btnJankenStart.classList.remove('pulse-attn');
+          void btnJankenStart.offsetWidth;
+          btnJankenStart.classList.add('pulse-attn');
+          return;
+        }
+        confirmZone(zone, { speakPrefix: '', note: '' });
+        return;
+      }
+
+      confirmZone(zone);
+    }
+
     // --- ターゲットUI描画 ---
     function createCardButton(zone, options) {
       const btn = document.createElement('button');
@@ -1528,6 +1928,11 @@
         btn.appendChild(span);
       }
 
+      const reservedRibbon = document.createElement('span');
+      reservedRibbon.className = 'reserved-ribbon';
+      reservedRibbon.textContent = '📌 予約中';
+      btn.appendChild(reservedRibbon);
+
       const ribbon = document.createElement('span');
       ribbon.className = 'selected-ribbon';
       ribbon.textContent = '✓ えらんだよ';
@@ -1537,12 +1942,7 @@
       bar.className = 'dwell-bar';
       btn.appendChild(bar);
 
-      btn.addEventListener('click', () => {
-        if (isResultHeld || performance.now() < cooldownUntil) return;
-        unlockAudio();
-        confirmZone(zone);
-      });
-
+      btn.addEventListener('click', () => handleCardClick(zone));
       return btn;
     }
 
@@ -1648,13 +2048,9 @@
         wrap.appendChild(createCardButton('left', items[0]));
         wrap.appendChild(createCardButton('right', items[1]));
         targetsContainer.appendChild(wrap);
-      } else if (currentMode === 'janken') {
-        const hands = shuffled([
-          { label: '✊ グー', displayName: '✊ グー', speech: 'グー', color: '#ef4444', statusLabel: 'グー' },
-          { label: '✌ チョキ', displayName: '✌ チョキ', speech: 'チョキ', color: '#eab308', statusLabel: 'チョキ' },
-          { label: '✋ パー', displayName: '✋ パー', speech: 'パー', color: '#38bdf8', statusLabel: 'パー' }
-        ]);
-        renderRadialLayout(hands, false);
+      } else if (isJankenMode()) {
+        // 音声あり・なし共に固定配置（上＝グー、右下＝パー、左下＝チョキ）
+        renderRadialLayout(FIXED_JANKEN_HANDS, false);
       } else if (currentMode === 'photo') {
         const count = photos.length;
         if (count === 2) {
@@ -1675,11 +2071,13 @@
 
       resetCardVisuals();
       clearAllDwell();
+      updateReservedUI();
     }
 
     // --- 視覚リセット ---
     function resetCardVisuals() {
       targetsContainer.querySelectorAll('.target-card').forEach((el) => {
+        el.disabled = false;
         el.classList.remove('focused', 'dimmed', 'unselected', 'triggered');
         if (!el.classList.contains('radial-plate')) {
           el.style.transform = '';
@@ -1743,6 +2141,10 @@
         calibOverlay.classList.remove('visible');
         return;
       }
+      if (isJankenMode() && jankenPhase !== 'calibrating') {
+        calibOverlay.classList.remove('visible');
+        return;
+      }
       if (state === 'waiting') {
         calibOverlay.classList.add('visible');
         calibProgressRing.style.background = 'conic-gradient(var(--highlight) 0deg, transparent 0deg)';
@@ -1769,6 +2171,7 @@
       if (nextMode === 'loading') {
         btnGazeToggle.textContent = '⏳ 準備中…（タッチに戻す）';
         statusDot.className = 'loading';
+        jankenCenterPanel.classList.remove('visible');
         renderCalibOverlay('waiting', 0);
       } else if (nextMode === 'active') {
         btnGazeToggle.textContent = '👆 タッチに戻す';
@@ -1782,21 +2185,125 @@
       if (statusMessage) resetSlider(statusMessage);
     }
 
+    // --- リアルタイムじゃんけん（最初はグー、じゃんけん→ポン！） ---
+    async function startLiveJankenCountdown() {
+      cancelChantSequence();
+      const mySeq = liveSeqId;
+      jankenPhase = 'countdown';
+      clearAllDwell();
+      resetCardVisuals();
+      updateReservedUI();
+      updateJankenCenterUI();
+
+      // 最初はグー
+      jankenChantText.textContent = '最初は グー！';
+      jankenChantSub.textContent = gazeMode === 'active'
+        ? 'だしたい手をたくさん見てね'
+        : 'だしたい手をタップしてもOK';
+      if (gazeMode === 'active') resetSlider('計測中：最初はグー！');
+
+      const ok1 = await speakStep('最初はグー', { minMs: 1250, maxMs: 1800, rate: 1.0, seqId: mySeq });
+      if (!ok1 || currentScreen !== 'play' || !isLiveJanken()) return;
+
+      // じゃんけん…
+      jankenChantText.textContent = 'じゃんけん…';
+      jankenChantSub.textContent = gazeMode === 'active'
+        ? '一番長く見た手が出ます！'
+        : '先押しで手を選べます';
+      if (gazeMode === 'active') resetSlider('計測中：じゃんけん…');
+
+      const ok2 = await speakStep('じゃんけん', { minMs: 1450, maxMs: 2100, rate: 0.96, seqId: mySeq });
+      if (!ok2 || currentScreen !== 'play' || !isLiveJanken()) return;
+
+      // ポン！で確定判定
+      if (reservedZone) {
+        confirmZone(reservedZone, { speakPrefix: 'ポン！', note: '（予約で確定）' });
+        return;
+      }
+
+      if (gazeMode === 'active') {
+        const picked = pickMostViewedZone();
+        if (picked.zone) {
+          confirmZone(picked.zone, {
+            speakPrefix: 'ポン！',
+            note: picked.isRandomFallback
+              ? '（正面のまま→ランダム決定）'
+              : `（最多 ${(picked.ms / 1000).toFixed(1)}秒）`
+          });
+          return;
+        }
+      }
+
+      // タッチモードで先押しがなかった場合は「ポン！」の後タップ待ち
+      jankenPhase = 'await-touch';
+      updateJankenCenterUI();
+      speak('ポン！');
+    }
+
+    function pickMostViewedZone() {
+      if (!radialSectors.length) return { zone: null, ms: 0, isRandomFallback: true };
+      let bestMs = 0;
+      let candidates = [];
+
+      for (const sec of radialSectors) {
+        const ms = dwellAccum.get(sec.zone) || 0;
+        if (ms > bestMs) {
+          bestMs = ms;
+          candidates = [sec.zone];
+        } else if (ms > 0 && ms === bestMs) {
+          candidates.push(sec.zone);
+        }
+      }
+
+      if (candidates.length > 0 && bestMs > 0) {
+        const zone = candidates[Math.floor(Math.random() * candidates.length)];
+        return { zone, ms: bestMs, isRandomFallback: false };
+      }
+
+      // 計測中に一度も外を見なかった場合は失敗表示にせずランダムで1つ出す
+      const fallback = radialSectors[Math.floor(Math.random() * radialSectors.length)].zone;
+      return { zone: fallback, ms: 0, isRandomFallback: true };
+    }
+
+    // --- じゃんけん中央「スタート」ボタン ---
+    function handleJankenStartClick() {
+      if (!isJankenMode() || jankenPhase !== 'idle' || isResultHeld) return;
+      if (!isSilentJanken()) unlockAudio();
+
+      if (gazeMode === 'active') {
+        // 既にカメラ起動中なら即2秒正面合わせ→開始
+        jankenPhase = 'calibrating';
+        updateJankenCenterUI();
+        resetCalibration(true);
+      } else if (isLiveJanken()) {
+        startLiveJankenCountdown();
+      } else {
+        // 音声なし打ち合わせ（タッチモード）
+        jankenPhase = 'selecting';
+        clearAllDwell();
+        resetCardVisuals();
+        updateJankenCenterUI();
+      }
+    }
+
     // --- 確定処理（リセットボタンが押されるまでそのまま保持） ---
-    function confirmZone(zone) {
+    function confirmZone(zone, opts = {}) {
       if (isResultHeld) return;
       const target = targetsContainer.querySelector(`.target-card[data-zone="${zone}"]`);
       if (!target) return;
 
+      cancelChantSequence();
       isResultHeld = true;
+      jankenPhase = 'done';
+      reservedZone = null;
       document.body.classList.add('result-held');
       lastDwellTime = 0;
       calibOverlay.classList.remove('visible');
+      jankenCenterPanel.classList.remove('visible');
 
-      // 選択したプレートを強調し、他を控えめにして一目でわかるように保持
       targetsContainer.querySelectorAll('.target-card').forEach((el) => {
         el.disabled = true;
-        el.classList.remove('focused', 'dimmed');
+        el.classList.remove('focused', 'dimmed', 'reserved');
         if (!el.classList.contains('radial-plate')) {
           el.style.transform = '';
           el.style.filter = '';
@@ -1806,11 +2313,11 @@
         el.classList.toggle('triggered', isPicked);
         el.classList.toggle('unselected', !isPicked);
         const bar = el.querySelector('.dwell-bar');
-        if (bar && isPicked) bar.style.width = '100%';
+        if (bar && isPicked && !isLiveJanken()) bar.style.width = '100%';
       });
 
       targetsContainer.querySelectorAll('.radial-sector-fill').forEach((el) => {
-        el.classList.remove('focused');
+        el.classList.remove('focused', 'reserved');
         el.classList.toggle('triggered', el.dataset.zone === zone);
       });
 
@@ -1819,27 +2326,42 @@
       resultResetPanel.classList.add('visible');
 
       if (gazeMode === 'active') {
-        resetSlider(`確定: ${displayName}（リセット待ち）`);
+        const suffix = opts.note ? ` ${opts.note}` : '';
+        resetSlider(`確定: ${displayName}${suffix}`);
       }
 
-      playTone(523.25, 1046.5, 0.42, 0.3);
-      if (currentMode !== 'photo' && target.dataset.speech) {
-        speak(target.dataset.speech);
+      if (!isSilentJanken()) {
+        playTone(523.25, 1046.5, 0.42, 0.3);
+        if (currentMode !== 'photo' && target.dataset.speech) {
+          const prefix = opts.speakPrefix || '';
+          speak(`${prefix}${target.dataset.speech}`);
+        }
       }
     }
 
-    // --- リセットボタン押下時の処理（次の選択へ） ---
+    // --- リセットボタン押下時の処理 ---
     function resetSelection() {
       if (!isResultHeld || currentScreen !== 'play') return;
-      unlockAudio();
+      cancelChantSequence();
+      if (!isSilentJanken()) unlockAudio();
       hideResultPanel();
+      reservedZone = null;
 
-      if (currentMode === 'yesno' || currentMode === 'ox' || currentMode === 'janken') {
+      if (currentMode === 'yesno' || currentMode === 'ox') {
         renderTargets();
+      } else if (isJankenMode()) {
+        jankenPhase = 'idle';
+        resetCardVisuals();
+        clearAllDwell();
+        updateReservedUI();
+        updateJankenCenterUI();
+        if (gazeMode === 'active') {
+          calibOverlay.classList.remove('visible');
+          resetSlider('中央の「スタート」を押してください');
+        }
+        cooldownUntil = performance.now() + TOUCH_COOLDOWN_MS;
+        return;
       } else {
-        targetsContainer.querySelectorAll('.target-card').forEach((el) => {
-          el.disabled = false;
-        });
         resetCardVisuals();
         clearAllDwell();
       }
@@ -1848,7 +2370,6 @@
       lastDwellTime = 0;
 
       if (gazeMode === 'active') {
-        // 視線入力ON中なら正面合わせポインタ（2秒）から再開して誤選択を防ぐ
         resetCalibration(true);
       }
     }
@@ -1954,15 +2475,18 @@
         sliderArrowRight.classList.toggle('active', scoreX > GAZE_LR_THRESHOLD);
         const sec = radialSectors.find((s) => s.zone === zone);
         if (sec) {
-          gazeStatusText.textContent = `● ${sec.label}を注視中`;
+          const secTime = ((dwellAccum.get(sec.zone) || 0) / 1000).toFixed(1);
+          gazeStatusText.textContent = isLiveJanken() && jankenPhase === 'countdown'
+            ? `● ${sec.label}（${secTime}秒）`
+            : `● ${sec.label}を注視中`;
         } else {
           gazeStatusText.textContent = '● まんなか';
         }
       }
     }
 
-    // --- 累計時間（1.4秒）の更新：中央・別方向・一時的な顔外れでもそのまま残す ---
-    function updateCumulativeDwell(zone, now) {
+    // --- 累計時間の更新（中央・別方向・一時的な顔外れでもそのまま保持） ---
+    function updateCumulativeDwell(zone, now, autoConfirm) {
       if (isResultHeld || now < cooldownUntil) {
         lastDwellTime = 0;
         if (!isResultHeld) renderAllDwellBars(null);
@@ -1976,7 +2500,7 @@
         const nextTotal = (dwellAccum.get(zone) || 0) + dt;
         dwellAccum.set(zone, nextTotal);
         renderAllDwellBars(zone);
-        if (nextTotal >= GAZE_DURATION_MS) {
+        if (autoConfirm && nextTotal >= GAZE_DURATION_MS) {
           confirmZone(zone);
         }
       } else {
@@ -1996,8 +2520,14 @@
       faceLostTime = 0;
       lastDwellTime = 0;
 
+      if (isJankenMode()) {
+        jankenPhase = 'calibrating';
+        updateJankenCenterUI();
+      }
+
       if (!isResultHeld) {
         resetCardVisuals();
+        updateReservedUI();
         if (shouldClearDwell) {
           clearAllDwell();
         } else {
@@ -2076,7 +2606,9 @@
 
       if (gazeMode !== 'active') return;
       if (ok) {
-        resetCalibration(false);
+        if (!isJankenMode() || jankenPhase === 'calibrating' || jankenPhase === 'selecting') {
+          resetCalibration(false);
+        }
       } else {
         stopGazeMode();
         alert('このブラウザでは視線認識を続けられませんでした。タッチ操作をご利用ください。');
@@ -2085,9 +2617,16 @@
 
     // --- 推論結果処理 ---
     function handleFaceResults(results, now) {
-      // 選択結果の保持中は視線判定を止めて結果をそのまま維持する
       if (isResultHeld) {
         calibOverlay.classList.remove('visible');
+        return;
+      }
+
+      // じゃんけん待機中（スタートボタン表示中）やタッチ待ち中は誤って進めない
+      if (isJankenMode() && (jankenPhase === 'idle' || jankenPhase === 'await-touch')) {
+        lastDwellTime = 0;
+        calibOverlay.classList.remove('visible');
+        resetSlider('中央の「スタート」を押してください');
         return;
       }
 
@@ -2096,6 +2635,7 @@
       if (!hasFace) {
         lastDwellTime = 0;
         resetCardVisuals();
+        updateReservedUI();
         renderAllDwellBars(null);
 
         if (autoCalibState === 'sampling') {
@@ -2105,11 +2645,16 @@
           resetSlider('顔を探しています…');
           renderCalibOverlay('waiting', 0, AUTO_CALIB_DURATION_MS);
         } else if (autoCalibState === 'done') {
-          if (faceLostTime === 0) faceLostTime = now;
-          if (now - faceLostTime >= FACE_LOST_RECALIB_MS) {
-            resetCalibration(false);
+          // リアルタイム発話中は再キャリブレーションへ戻さず計測を継続
+          if (isLiveJanken() && jankenPhase === 'countdown') {
+            resetSlider('顔が外れました（計測継続中）');
           } else {
-            resetSlider('顔が外れました');
+            if (faceLostTime === 0) faceLostTime = now;
+            if (now - faceLostTime >= FACE_LOST_RECALIB_MS) {
+              resetCalibration(false);
+            } else {
+              resetSlider('顔が外れました');
+            }
           }
         } else {
           resetSlider('顔を探しています…');
@@ -2147,7 +2692,7 @@
         eyeScoreX * eyeWeightX + headYawScore * 0.85 + headTiltScore * 0.25
       );
 
-      // 上下スコア（放射状3〜10分割用、正面オフセットからの相対値）
+      // 上下スコア（放射状3〜10分割用）
       const foreheadY = lm[10].y;
       const chinY = lm[152].y;
       const faceHeight = Math.max(0.05, Math.abs(chinY - foreheadY));
@@ -2195,6 +2740,15 @@
           autoCalibState = 'done';
           renderCalibOverlay('done', 1, 0);
           playTone(587.33, 880, 0.22, 0.2);
+
+          if (isLiveJanken() && jankenPhase === 'calibrating') {
+            startLiveJankenCountdown();
+            return;
+          }
+          if (isSilentJanken() && jankenPhase === 'calibrating') {
+            jankenPhase = 'selecting';
+            updateJankenCenterUI();
+          }
         } else {
           return;
         }
@@ -2219,7 +2773,9 @@
         applyRadialEmphasis(zone);
       }
 
-      updateCumulativeDwell(zone, now);
+      // リアルタイム発話中は「自動確定せず累計のみ」加算し、ポン！で最多を選ぶ
+      const autoConfirm = !(isLiveJanken() && jankenPhase === 'countdown');
+      updateCumulativeDwell(zone, now, autoConfirm);
     }
 
     function detectionLoop() {
@@ -2267,6 +2823,25 @@
       }
 
       stopOutCamera();
+      cancelChantSequence();
+
+      if (isResultHeld) {
+        hideResultPanel();
+        reservedZone = null;
+        if (currentMode === 'yesno' || currentMode === 'ox') {
+          renderTargets();
+        } else {
+          resetCardVisuals();
+          clearAllDwell();
+        }
+      }
+
+      if (isJankenMode()) {
+        // 視線入力を押した時点で中央スタートボタンを正面合わせポインタへ切り替え
+        jankenPhase = 'calibrating';
+        updateJankenCenterUI();
+      }
+
       const mySession = ++gazeSessionId;
       setGazeModeUI('loading', 'カメラを起動中…');
 
@@ -2351,19 +2926,28 @@
       }
       webcam.srcObject = null;
       calibOverlay.classList.remove('visible');
+
+      if (isJankenMode() && !isResultHeld && jankenPhase !== 'idle') {
+        cancelChantSequence();
+        jankenPhase = 'idle';
+      }
+
       if (!isResultHeld) {
         resetCardVisuals();
         clearAllDwell();
+        updateReservedUI();
       }
       setGazeModeUI('off', '顔を探しています…');
+      updateJankenCenterUI();
     }
 
     // --- 写真撮影・画像ファイル追加モード ---
     async function openPhotoSetup() {
+      cancelChantSequence();
       unlockAudio();
       hideResultPanel();
       stopGazeMode();
-      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.1)';
+      headerTitle.textContent = '📷 カメラ・画像で追加 (v4.2)';
       setScreen('photo');
       renderPhotoTray();
 
@@ -2573,11 +3157,14 @@
     btnHome.addEventListener('click', goHome);
     openYesNoBtn.addEventListener('click', () => openPlayMode('yesno'));
     openOxBtn.addEventListener('click', () => openPlayMode('ox'));
-    openJankenBtn.addEventListener('click', () => openPlayMode('janken'));
+    openJankenLiveBtn.addEventListener('click', () => openPlayMode('janken-live'));
+    openJankenSilentBtn.addEventListener('click', () => openPlayMode('janken-silent'));
     openPhotoBtn.addEventListener('click', openPhotoSetup);
 
+    btnJankenStart.addEventListener('click', handleJankenStartClick);
+
     btnGazeToggle.addEventListener('click', () => {
-      unlockAudio();
+      if (!isSilentJanken()) unlockAudio();
       if (gazeMode === 'off') {
         startGazeMode();
       } else {
@@ -2586,7 +3173,8 @@
     });
 
     btnRecalib.addEventListener('click', () => {
-      unlockAudio();
+      if (!isSilentJanken()) unlockAudio();
+      cancelChantSequence();
       if (isResultHeld) {
         resetSelection();
       } else {
@@ -2629,7 +3217,7 @@
         if (currentScreen === 'play' && isRadialLayout()) {
           positionRadialPlates();
         }
-        if (gazeMode === 'active' && !isResultHeld) {
+        if (gazeMode === 'active' && !isResultHeld && !(isJankenMode() && (jankenPhase === 'idle' || jankenPhase === 'countdown' || jankenPhase === 'await-touch'))) {
           resetCalibration(false);
         }
       }, 250);
@@ -2637,12 +3225,14 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        cancelChantSequence();
         if (gazeMode !== 'off') stopGazeMode();
         if (outStream) stopOutCamera();
       }
     });
 
     window.addEventListener('pagehide', () => {
+      cancelChantSequence();
       if (gazeMode !== 'off') stopGazeMode();
       if (outStream) stopOutCamera();
     });
